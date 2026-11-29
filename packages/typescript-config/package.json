@@ -1,0 +1,12 @@
+{
+  "name": "@aelpg/typescript-config",
+  "private": true,
+  "version": "1.0.0",
+  "exports": {
+    "./base.json": "./base.json",
+    "./next.json": "./next.json",
+    "./nest.json": "./nest.json",
+    "./node.json": "./node.json",
+    "./package.json": "./package.json"
+  }
+}

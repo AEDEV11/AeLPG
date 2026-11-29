@@ -1,0 +1,13 @@
+node_modules
+.venv
+.next
+.turbo
+dist
+coverage
+pnpm-lock.yaml
+packages/database/src/generated
+assets/originals
+assets/preview
+assets/**/*.svg
+assets/ASSET_MANIFEST.json
+.agents/

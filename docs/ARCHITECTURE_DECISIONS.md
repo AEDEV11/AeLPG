@@ -1,0 +1,87 @@
+# Architecture Decision Records
+
+## ADR-001: Start with a modular monolith
+
+- Status: Accepted
+- Decision: Build a modular NestJS API before considering service extraction.
+- Reason: The pilot needs coherent transactions across supplier, inventory, order, and delivery
+  flows. A monolith limits operational and deployment complexity.
+- Revisit when: measured scale or team ownership requires independent deployment.
+
+## ADR-002: Use a pnpm/Turborepo TypeScript monorepo
+
+- Status: Accepted
+- Decision: Keep active apps and shared packages in one workspace with a lockfile and task graph.
+- Reason: API and web foundations share types and validation.
+- Revisit when: build time, ownership, or release isolation shows a material need.
+
+## ADR-003: Use PostgreSQL/PostGIS with Prisma migrations
+
+- Status: Accepted for the foundation
+- Decision: Configure a local PostGIS database and version-controlled Prisma migrations.
+- Reason: Relational integrity and geographic queries are expected MVP needs.
+- Limitation: No business tables, data-access module, or production database is implemented yet.
+
+## ADR-004: Initialize only active-phase applications
+
+- Status: Accepted
+- Decision: Create customer web and API foundations; document future apps without empty shells.
+- Reason: The project brief says to initialize only applications needed in the active phase.
+- Revisit when: partner, delivery, or administration development begins.
+
+## ADR-005: Keep Supabase Auth separate from the application database
+
+- Status: Accepted for Phase 2
+- Decision: Supabase Auth owns credentials, email confirmation, provider sessions, token signing,
+  password recovery, and TOTP factors. PostgreSQL/PostGIS remains canonical for AeLPG profiles,
+  roles, permissions, memberships, account status, tenant data, and audit events.
+- Identity key: The Supabase UUID is the `profiles.id` value. There is no cross-database foreign key.
+  A verified authenticated API request provisions or synchronizes the profile. Provider deletion
+  reconciliation remains open.
+- Reason: This preserves the existing application database and uses the specified authentication
+  provider without creating two competing application data stores.
+- Local setup: Supabase runs on ports 54420–54429 and a separate loopback Docker network to avoid
+  the existing PostGIS database and unrelated local Supabase stack.
+- Revisit when: production provider setup, account deletion lifecycle, or provider event handling is
+  designed.
+
+## ADR-006: Use provider-verified API identity with RLS transactions
+
+- Status: Accepted for Phase 2
+- Decision: Nest verifies each bearer token with Supabase `getClaims()` and fetches the current user
+  with `getUser()`. It then opens a bounded PostgreSQL transaction and sets a transaction-local
+  `aelpg.user_id` used by RLS policies and tenant authorization functions. The API connects as
+  `aelpg_app`, which is neither superuser nor `BYPASSRLS`.
+- Reason: Prisma's normal server connection does not carry a per-customer database identity; the
+  transaction-local context prevents accidental cross-tenant queries while retaining a least-
+  privilege server role.
+- Limitation: The API process can set the context, so this protects against query mistakes, not a
+  compromised application host. No client connects directly as `aelpg_app`.
+- Revisit when: a stronger cryptographic database identity channel or per-tenant database role
+  model is warranted.
+
+## ADR-007: Require verified TOTP and an explicit CLI for SUPER_ADMIN
+
+- Status: Accepted for Phase 2
+- Decision: Public signup only creates customer identities. The first platform super administrator
+  is assigned by a CLI after provider email confirmation and verified TOTP. The CLI requires an
+  explicit `--confirm`, is idempotent, uses a direct database URL only for that command, and records
+  an audit event. Production invocation additionally requires `--production-confirm`.
+- Reason: There is no public administrator registration or default privileged password/account.
+- Revisit when: a controlled production operator runbook is approved.
+
+## ADR-008: Keep supplier onboarding and catalog mutations behind scoped database functions
+
+- Status: Accepted for AELPG-004 implementation.
+- Decision: Store supplier application state, compliance metadata, branch details, shared product
+  masters, and supplier product selections in the application database. Route writes through narrow
+  `SECURITY DEFINER` functions that use the transaction-local verified identity and append audit
+  records. Apply RLS to tenant-scoped reads and require API-verified AAL2 for platform review.
+- Reason: The existing `aelpg_app` role is intentionally least-privilege; supplier onboarding must
+  not gain direct membership, tenant, or audit write access. Workflow decisions belong to the API and
+  database, not dashboard visibility.
+- Boundary: Compliance records in the initial implementation contain metadata only. File storage is
+  not configured, and a metadata review state does not establish legal or regulatory compliance.
+  Catalog selection does not set price, inventory, customer availability, or sales eligibility.
+- Revisit when: a private document storage provider and lifecycle are approved, and before any live
+  supplier operation is enabled.

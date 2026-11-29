@@ -1,0 +1,9 @@
+{
+  "extends": "../typescript-config/node.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist"
+  },
+  "include": ["src/**/*.ts", "prisma/generated/client/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

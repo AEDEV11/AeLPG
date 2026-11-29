@@ -1,0 +1,47 @@
+{
+  "name": "aelpg",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22.12.0 <23"
+  },
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "assets:download": "python3 scripts/download-elevencreative-assets.py",
+    "assets:process": "python3 scripts/process-brand-assets.py",
+    "assets:validate": "python3 scripts/validate-assets.py",
+    "assets:package": "python3 scripts/package-brand-assets.py",
+    "db:generate": "pnpm --filter @aelpg/database generate",
+    "db:validate": "pnpm --filter @aelpg/database validate",
+    "db:bootstrap-app-role": "pnpm --filter @aelpg/database bootstrap:app-role",
+    "db:test:rls": "pnpm --filter @aelpg/database test:rls",
+    "db:migrate:dev": "pnpm --filter @aelpg/database migrate:dev",
+    "db:migrate:deploy": "pnpm --filter @aelpg/database migrate:deploy",
+    "db:studio": "pnpm --filter @aelpg/database studio",
+    "auth:local:start": "node scripts/start-supabase-local.mjs",
+    "auth:local:env": "node scripts/sync-supabase-env.mjs",
+    "auth:local:status": "pnpm exec supabase status",
+    "auth:local:integration": "pnpm --filter @aelpg/database build && pnpm --filter @aelpg/api build && pnpm --filter @aelpg/api test:integration"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@visioncortex/vtracer": "1.0.0-alpha.4",
+    "@next/eslint-plugin-next": "^16.4.6",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^16.5.0",
+    "prettier": "^3.6.2",
+    "supabase": "3.4.0",
+    "turbo": "^2.11.13",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

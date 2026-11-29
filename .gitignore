@@ -1,0 +1,60 @@
+# Dependencies and build output
+node_modules/
+.turbo/
+.next/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.p8
+*.der
+*.jks
+*.keystore
+*.secret
+**/*credentials*.json
+**/*service-account*.json
+**/secrets.json
+**/secrets.yaml
+**/secrets.yml
+.secrets/
+*.signed-url
+signed-urls*
+**/private-documents/
+**/supplier-documents/
+**/customer-data/
+
+# Generated archives and export bundles
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+
+# Prisma generated client
+packages/database/src/generated/
+packages/database/prisma/generated/
+supabase/.temp/
+supabase/.branches/
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.idea/
+.aws/
+.codex/
+.vscode/*
+!.vscode/extensions.json

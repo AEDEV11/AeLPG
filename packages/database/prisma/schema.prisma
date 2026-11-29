@@ -1,0 +1,346 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "./generated/client"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [postgis, fuzzystrmatch, postgis_tiger_geocoder, postgis_topology]
+}
+
+enum AccountStatus {
+  ACTIVE
+  PENDING_VERIFICATION
+  SUSPENDED
+  DEACTIVATED
+
+  @@map("account_status")
+}
+
+enum RoleScope {
+  PLATFORM
+  CUSTOMER
+  SUPPLIER
+  BRANCH
+
+  @@map("role_scope")
+}
+
+enum MembershipStatus {
+  PENDING
+  ACTIVE
+  REVOKED
+  SUSPENDED
+
+  @@map("membership_status")
+}
+
+enum SupplierStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+
+  @@map("supplier_status")
+}
+
+enum SupplierApplicationStatus {
+  DRAFT
+  SUBMITTED
+  NEEDS_CHANGES
+  APPROVED
+  REJECTED
+
+  @@map("supplier_application_status")
+}
+
+enum ComplianceRecordStatus {
+  PENDING
+  VERIFIED
+  NEEDS_CHANGES
+  REJECTED
+
+  @@map("compliance_record_status")
+}
+
+enum ProductStatus {
+  ACTIVE
+  ARCHIVED
+
+  @@map("product_status")
+}
+
+enum BranchStatus {
+  ACTIVE
+  SUSPENDED
+
+  @@map("branch_status")
+}
+
+model Profile {
+  id                        String                  @id @db.Uuid
+  email                     String                  @unique @db.VarChar(320)
+  firstName                 String                  @map("first_name") @db.VarChar(80)
+  lastName                  String                  @map("last_name") @db.VarChar(80)
+  phoneNumber               String?                 @map("phone_number") @db.VarChar(32)
+  avatarUrl                 String?                 @map("avatar_url") @db.Text
+  accountStatus             AccountStatus           @default(PENDING_VERIFICATION) @map("account_status")
+  preferredLanguage         String                  @default("en") @map("preferred_language") @db.VarChar(8)
+  createdAt                 DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  userRoles                 UserRole[]              @relation("UserRoleSubject")
+  assignedUserRoles         UserRole[]              @relation("UserRoleAssigner")
+  supplierMemberships      SupplierMember[]        @relation("SupplierMemberUser")
+  invitedSupplierMembers   SupplierMember[]        @relation("SupplierMemberInviter")
+  branchMemberships       BranchMember[]          @relation("BranchMemberUser")
+  assignedBranchMembers    BranchMember[]          @relation("BranchMemberAssigner")
+  assignedSupplierRoles   SupplierMemberRole[]    @relation("SupplierRoleAssigner")
+  preferences              UserPreferences?
+  auditLogs                AuditLog[]              @relation("AuditActor")
+  reviewedSupplierApplications Supplier[]          @relation("SupplierApplicationReviewer")
+  reviewedComplianceRecords   ComplianceRecord[]   @relation("ComplianceReviewer")
+
+  @@map("profiles")
+}
+
+model Role {
+  id                    String                  @id @default(uuid()) @db.Uuid
+  key                   String                  @unique @db.VarChar(80)
+  name                  String                  @db.VarChar(120)
+  scope                 RoleScope
+  description           String?                 @db.VarChar(500)
+  isSystem              Boolean                 @default(true) @map("is_system")
+  createdAt             DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  rolePermissions       RolePermission[]
+  userRoles             UserRole[]
+  supplierMemberRoles   SupplierMemberRole[]
+  branchMembers         BranchMember[]
+
+  @@unique([id, scope])
+  @@index([scope])
+  @@map("roles")
+}
+
+model Permission {
+  id               String           @id @default(uuid()) @db.Uuid
+  key              String           @unique @db.VarChar(100)
+  description      String?          @db.VarChar(500)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  rolePermissions  RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String      @map("role_id") @db.Uuid
+  permissionId String      @map("permission_id") @db.Uuid
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  role         Role        @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission  @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId       String    @map("user_id") @db.Uuid
+  roleId       String    @map("role_id") @db.Uuid
+  roleScope    RoleScope @default(CUSTOMER) @map("role_scope")
+  assignedById String?   @map("assigned_by_id") @db.Uuid
+  assignedAt   DateTime  @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  user         Profile   @relation("UserRoleSubject", fields: [userId], references: [id], onDelete: Cascade)
+  role         Role      @relation(fields: [roleId, roleScope], references: [id, scope], onDelete: Restrict)
+  assignedBy   Profile?  @relation("UserRoleAssigner", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@id([userId, roleId])
+  @@index([roleId, roleScope])
+  @@index([assignedById])
+  @@map("user_roles")
+}
+
+model UserPreferences {
+  userId               String   @id @map("user_id") @db.Uuid
+  marketingEmail       Boolean  @default(false) @map("marketing_email")
+  pushNotifications    Boolean  @default(true) @map("push_notifications")
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user                 Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+model Supplier {
+  id                  String                    @id @default(uuid()) @db.Uuid
+  name                String                    @db.VarChar(160)
+  legalName           String?                   @map("legal_name") @db.VarChar(200)
+  contactEmail        String?                   @map("contact_email") @db.VarChar(320)
+  contactPhone        String?                   @map("contact_phone") @db.VarChar(32)
+  registeredAddress   String?                   @map("registered_address") @db.VarChar(500)
+  status              SupplierStatus            @default(PENDING_VERIFICATION)
+  applicationStatus   SupplierApplicationStatus @default(DRAFT) @map("application_status")
+  submittedAt         DateTime?                 @map("submitted_at") @db.Timestamptz(6)
+  reviewedAt          DateTime?                 @map("reviewed_at") @db.Timestamptz(6)
+  reviewedById        String?                   @map("reviewed_by_id") @db.Uuid
+  reviewReason        String?                   @map("review_reason") @db.VarChar(1000)
+  createdAt           DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  members             SupplierMember[]
+  branches            Branch[]
+  complianceRecords   ComplianceRecord[]
+  catalogProducts     SupplierProduct[]
+  auditLogs           AuditLog[]
+  reviewedBy          Profile?                  @relation("SupplierApplicationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@map("suppliers")
+}
+
+model SupplierMember {
+  id            String           @id @default(uuid()) @db.Uuid
+  supplierId    String           @map("supplier_id") @db.Uuid
+  userId        String           @map("user_id") @db.Uuid
+  status        MembershipStatus @default(PENDING)
+  invitedById   String?          @map("invited_by_id") @db.Uuid
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  revokedAt     DateTime?        @map("revoked_at") @db.Timestamptz(6)
+  supplier      Supplier         @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  user          Profile          @relation("SupplierMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy     Profile?         @relation("SupplierMemberInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+  roles         SupplierMemberRole[]
+
+  @@unique([supplierId, userId])
+  @@unique([id, supplierId])
+  @@index([userId, status])
+  @@index([supplierId, status])
+  @@map("supplier_members")
+}
+
+model SupplierMemberRole {
+  supplierMemberId String         @map("supplier_member_id") @db.Uuid
+  supplierId       String         @map("supplier_id") @db.Uuid
+  roleId           String         @map("role_id") @db.Uuid
+  roleScope        RoleScope      @default(SUPPLIER) @map("role_scope")
+  assignedById     String?        @map("assigned_by_id") @db.Uuid
+  assignedAt       DateTime       @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  membership       SupplierMember @relation(fields: [supplierMemberId, supplierId], references: [id, supplierId], onDelete: Cascade)
+  role             Role           @relation(fields: [roleId, roleScope], references: [id, scope], onDelete: Restrict)
+  assignedBy       Profile?       @relation("SupplierRoleAssigner", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@id([supplierMemberId, roleId])
+  @@index([supplierId, roleId])
+  @@index([assignedById])
+  @@map("supplier_member_roles")
+}
+
+model Branch {
+  id          String       @id @default(uuid()) @db.Uuid
+  supplierId  String       @map("supplier_id") @db.Uuid
+  name        String       @db.VarChar(160)
+  addressLine String?      @map("address_line") @db.VarChar(240)
+  barangay    String?      @db.VarChar(120)
+  city        String?      @db.VarChar(120)
+  province    String?      @db.VarChar(120)
+  postalCode  String?      @map("postal_code") @db.VarChar(16)
+  phoneNumber String?      @map("phone_number") @db.VarChar(32)
+  status      BranchStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  supplier    Supplier     @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  members     BranchMember[]
+
+  @@unique([id, supplierId])
+  @@index([supplierId, status])
+  @@map("branches")
+}
+
+model ComplianceRecord {
+  id              String                @id @default(uuid()) @db.Uuid
+  supplierId      String                @map("supplier_id") @db.Uuid
+  category        String                @db.VarChar(80)
+  displayName     String                @map("display_name") @db.VarChar(160)
+  referenceNumber String?               @map("reference_number") @db.VarChar(120)
+  issuedAt        DateTime?             @map("issued_at") @db.Date
+  expiresAt       DateTime?             @map("expires_at") @db.Date
+  status          ComplianceRecordStatus @default(PENDING)
+  reviewNote      String?               @map("review_note") @db.VarChar(1000)
+  reviewedAt      DateTime?             @map("reviewed_at") @db.Timestamptz(6)
+  reviewedById    String?               @map("reviewed_by_id") @db.Uuid
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  supplier        Supplier              @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  reviewedBy      Profile?              @relation("ComplianceReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([supplierId, status, expiresAt])
+  @@map("compliance_records")
+}
+
+model Product {
+  id          String            @id @default(uuid()) @db.Uuid
+  sku         String            @unique @db.VarChar(80)
+  brand       String            @db.VarChar(120)
+  displayName String            @map("display_name") @db.VarChar(160)
+  capacityKg  Decimal           @map("capacity_kg") @db.Decimal(6, 2)
+  status      ProductStatus     @default(ACTIVE)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  suppliers   SupplierProduct[]
+
+  @@index([status, brand, displayName])
+  @@map("products")
+}
+
+model SupplierProduct {
+  supplierId String   @map("supplier_id") @db.Uuid
+  productId  String   @map("product_id") @db.Uuid
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@id([supplierId, productId])
+  @@index([productId, isActive])
+  @@map("supplier_products")
+}
+
+model BranchMember {
+  id            String           @id @default(uuid()) @db.Uuid
+  supplierId    String           @map("supplier_id") @db.Uuid
+  branchId      String           @map("branch_id") @db.Uuid
+  userId        String           @map("user_id") @db.Uuid
+  roleId        String           @map("role_id") @db.Uuid
+  roleScope     RoleScope        @default(BRANCH) @map("role_scope")
+  status        MembershipStatus @default(ACTIVE)
+  assignedById  String?          @map("assigned_by_id") @db.Uuid
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  revokedAt     DateTime?        @map("revoked_at") @db.Timestamptz(6)
+  branch        Branch           @relation(fields: [branchId, supplierId], references: [id, supplierId], onDelete: Cascade)
+  user          Profile          @relation("BranchMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  role          Role             @relation(fields: [roleId, roleScope], references: [id, scope], onDelete: Restrict)
+  assignedBy    Profile?         @relation("BranchMemberAssigner", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@unique([branchId, userId])
+  @@index([supplierId, userId, status])
+  @@index([roleId, roleScope])
+  @@map("branch_members")
+}
+
+model AuditLog {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorUserId  String?   @map("actor_user_id") @db.Uuid
+  supplierId   String?   @map("supplier_id") @db.Uuid
+  action       String    @db.VarChar(100)
+  resourceType String    @map("resource_type") @db.VarChar(80)
+  resourceId   String?   @map("resource_id") @db.VarChar(160)
+  requestId    String?   @map("request_id") @db.VarChar(100)
+  outcome      String    @db.VarChar(24)
+  metadata     Json      @default("{}") @db.JsonB
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  actor        Profile?  @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  supplier     Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt])
+  @@index([supplierId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}

@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aelpg}
+      POSTGRES_USER: ${POSTGRES_USER:-aelpg}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aelpg_local_dev_only}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - aelpg-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  aelpg-postgres-data:
