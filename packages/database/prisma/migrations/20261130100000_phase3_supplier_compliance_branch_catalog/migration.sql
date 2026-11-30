@@ -158,8 +158,17 @@ CREATE POLICY supplier_products_read_authorized
     OR public.aelpg_has_global_permission('catalog.manage')
   );
 
-REVOKE ALL ON public.compliance_records, public.products, public.supplier_products
-  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.compliance_records, public.products, public.supplier_products FROM PUBLIC;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON TABLE public.compliance_records, public.products, public.supplier_products FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON TABLE public.compliance_records, public.products, public.supplier_products FROM authenticated';
+  END IF;
+END
+$$;
 GRANT SELECT ON public.compliance_records, public.products, public.supplier_products TO aelpg_app;
 REVOKE INSERT, UPDATE, DELETE ON public.compliance_records, public.products, public.supplier_products FROM aelpg_app;
 

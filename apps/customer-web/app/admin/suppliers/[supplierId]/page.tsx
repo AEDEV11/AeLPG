@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { DashboardLayout, StatusIndicator } from "@aelpg/ui";
 import { AuthenticatedApiError, fetchAuthenticatedApi } from "@/lib/api";
 import { statusTone } from "../../../dashboard/status";
-import { reviewComplianceRecord } from "../../actions";
+import { reviewComplianceDocument, reviewComplianceRecord } from "../../actions";
+import { NotificationCenter } from "../../../notifications/notification-center";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,18 @@ type ComplianceRecord = {
   status: string;
   reviewNote: string | null;
 };
+type ComplianceDocument = {
+  id: string;
+  complianceRecordId: string;
+  contentType: string;
+  sizeBytes: string | number;
+  status: string;
+  reviewNote: string | null;
+};
+type SupplierEligibility = {
+  operationallyEligible: boolean;
+  missingRequirements: { code: string; displayName: string }[];
+};
 
 function Navigation() {
   return (
@@ -38,13 +51,16 @@ function Navigation() {
       <li>
         <Link href="/admin/catalog">Product catalog</Link>
       </li>
+      <li>
+        <Link href="/admin/compliance">Compliance requirements</Link>
+      </li>
     </ul>
   );
 }
 
 export default async function AdminSupplierDetailsPage({ params }: RouteProps) {
   const { supplierId } = await params;
-  let data: [SupplierApplication, ComplianceRecord[]];
+  let data: [SupplierApplication, ComplianceRecord[], ComplianceDocument[], SupplierEligibility];
   try {
     data = (await Promise.all([
       fetchAuthenticatedApi<SupplierApplication>(
@@ -53,12 +69,23 @@ export default async function AdminSupplierDetailsPage({ params }: RouteProps) {
       fetchAuthenticatedApi<ComplianceRecord[]>(
         `/admin/suppliers/${encodeURIComponent(supplierId)}/compliance-records`,
       ),
-    ])) as [SupplierApplication, ComplianceRecord[]];
+      fetchAuthenticatedApi<ComplianceDocument[]>(
+        `/admin/suppliers/${encodeURIComponent(supplierId)}/compliance-documents`,
+      ),
+      fetchAuthenticatedApi<SupplierEligibility>(
+        `/admin/suppliers/${encodeURIComponent(supplierId)}/eligibility`,
+      ),
+    ])) as [SupplierApplication, ComplianceRecord[], ComplianceDocument[], SupplierEligibility];
   } catch (error) {
     if (error instanceof AuthenticatedApiError && error.statusCode === 404) notFound();
     if (!(error instanceof AuthenticatedApiError) || error.statusCode !== 403) throw error;
     return (
-      <DashboardLayout title="Supplier review" navigation={<Navigation />} theme="admin">
+      <DashboardLayout
+        title="Supplier review"
+        navigation={<Navigation />}
+        actions={<NotificationCenter />}
+        theme="admin"
+      >
         <section
           className="operations-card"
           role="alert"
@@ -74,10 +101,15 @@ export default async function AdminSupplierDetailsPage({ params }: RouteProps) {
     );
   }
 
-  const [application, records] = data;
+  const [application, records, documents, eligibility] = data;
 
   return (
-    <DashboardLayout title={application.name} navigation={<Navigation />} theme="admin">
+    <DashboardLayout
+      title={application.name}
+      navigation={<Navigation />}
+      actions={<NotificationCenter />}
+      theme="admin"
+    >
       <div className="operations-page">
         <section className="operations-card" aria-labelledby="profile-heading">
           <div className="operations-section-heading">
@@ -120,8 +152,9 @@ export default async function AdminSupplierDetailsPage({ params }: RouteProps) {
           <p className="eyebrow">Review records</p>
           <h2 id="records-heading">Compliance metadata</h2>
           <p className="operations-notice" role="note">
-            These records contain metadata only. No private file is stored or available for review;
-            a verified metadata status must not be treated as legal or regulatory certification.
+            Private files are fetched through the authenticated API and are never exposed as public
+            or signed storage URLs. A document review does not establish legal or regulatory
+            certification.
           </p>
           {records.length ? (
             <ul className="operations-list">
@@ -142,33 +175,103 @@ export default async function AdminSupplierDetailsPage({ params }: RouteProps) {
                       {record.status.replaceAll("_", " ")}
                     </StatusIndicator>
                     {record.reviewNote && <p>{record.reviewNote}</p>}
+                    {documents
+                      .filter((document) => document.complianceRecordId === record.id)
+                      .map((document) => (
+                        <section key={document.id} aria-label="Private compliance document">
+                          <h4>Submitted document</h4>
+                          <p>
+                            {document.contentType} · {Math.ceil(Number(document.sizeBytes) / 1024)}{" "}
+                            KB
+                          </p>
+                          <StatusIndicator tone={statusTone(document.status)}>
+                            {document.status.replaceAll("_", " ")}
+                          </StatusIndicator>
+                          {document.reviewNote && <p>{document.reviewNote}</p>}
+                          <Link
+                            href={`/admin/suppliers/${encodeURIComponent(supplierId)}/compliance-records/${encodeURIComponent(record.id)}/documents/${encodeURIComponent(document.id)}/content`}
+                          >
+                            Download document
+                          </Link>
+                          {["PENDING", "NEEDS_CHANGES"].includes(document.status) && (
+                            <form action={reviewComplianceDocument} className="operations-form">
+                              <input type="hidden" name="supplierId" value={supplierId} />
+                              <input type="hidden" name="recordId" value={record.id} />
+                              <input type="hidden" name="documentId" value={document.id} />
+                              <label>
+                                Document decision
+                                <select name="decision" defaultValue="NEEDS_CHANGES" required>
+                                  <option value="VERIFIED">Verify document</option>
+                                  <option value="NEEDS_CHANGES">Request changes</option>
+                                  <option value="REJECTED">Reject document</option>
+                                </select>
+                              </label>
+                              <label>
+                                Review note
+                                <textarea name="note" minLength={3} maxLength={1000} required />
+                              </label>
+                              <button className="button button-secondary" type="submit">
+                                Save document review
+                              </button>
+                            </form>
+                          )}
+                        </section>
+                      ))}
                   </div>
-                  {["PENDING", "NEEDS_CHANGES"].includes(record.status) && (
-                    <form action={reviewComplianceRecord} className="operations-form">
-                      <input type="hidden" name="supplierId" value={supplierId} />
-                      <input type="hidden" name="recordId" value={record.id} />
-                      <label>
-                        Decision
-                        <select name="decision" defaultValue="NEEDS_CHANGES" required>
-                          <option value="VERIFIED">Mark metadata reviewed</option>
-                          <option value="NEEDS_CHANGES">Request changes</option>
-                          <option value="REJECTED">Reject record</option>
-                        </select>
-                      </label>
-                      <label>
-                        Review note
-                        <textarea name="note" minLength={3} maxLength={1000} required />
-                      </label>
-                      <button className="button button-secondary" type="submit">
-                        Save review note
-                      </button>
-                    </form>
-                  )}
+                  {documents.every((document) => document.complianceRecordId !== record.id) &&
+                    ["PENDING", "NEEDS_CHANGES"].includes(record.status) && (
+                      <form action={reviewComplianceRecord} className="operations-form">
+                        <input type="hidden" name="supplierId" value={supplierId} />
+                        <input type="hidden" name="recordId" value={record.id} />
+                        <label>
+                          Decision
+                          <select name="decision" defaultValue="NEEDS_CHANGES" required>
+                            <option value="VERIFIED">Mark metadata reviewed</option>
+                            <option value="NEEDS_CHANGES">Request changes</option>
+                            <option value="REJECTED">Reject record</option>
+                          </select>
+                        </label>
+                        <label>
+                          Review note
+                          <textarea name="note" minLength={3} maxLength={1000} required />
+                        </label>
+                        <button className="button button-secondary" type="submit">
+                          Save review note
+                        </button>
+                      </form>
+                    )}
                 </li>
               ))}
             </ul>
           ) : (
             <p className="operations-copy">No compliance metadata records have been submitted.</p>
+          )}
+        </section>
+        <section className="operations-card" aria-labelledby="eligibility-heading">
+          <p className="eyebrow">Configured evidence status</p>
+          <h2 id="eligibility-heading">Software eligibility check</h2>
+          <StatusIndicator tone={eligibility.operationallyEligible ? "success" : "warning"}>
+            {eligibility.operationallyEligible
+              ? "Configured requirements present"
+              : "Evidence missing or expired"}
+          </StatusIndicator>
+          <p className="operations-notice" role="note">
+            This is a software check over configured evidence metadata. It is not a legal or
+            regulatory determination, approval, or authorization to sell LPG.
+          </p>
+          {eligibility.missingRequirements.length ? (
+            <ul className="operations-list">
+              {eligibility.missingRequirements.map((requirement) => (
+                <li className="operations-list-item" key={requirement.code}>
+                  <span>{requirement.displayName}</span>
+                  <span>{requirement.code}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="operations-copy">
+              No active configured requirement is currently missing or expired.
+            </p>
           )}
         </section>
       </div>

@@ -25,11 +25,13 @@ import { UserAdministrationService } from "./user-administration.service.js";
   ],
   exports: [
     AccountsService,
+    AuditService,
     AuthorizationService,
     ActiveAccountGuard,
     AdminMfaGuard,
     AuthenticationGuard,
     PermissionGuard,
+    SupabaseAuthService,
   ],
 })
 export class AuthModule {}

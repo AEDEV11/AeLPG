@@ -23,8 +23,20 @@ configured.
 ## Phase 3 boundary
 
 Supplier application and branch writes must pass through the Nest API and narrow database functions
-using the transaction-local verified identity. Platform review requires provider-verified MFA and
-permission checks in both the API and database. The current compliance records store metadata only;
-private supplier documents must not be placed in the application database or Git until a private
-storage design, access policy, retention lifecycle, and review procedure are implemented. Approval
-workflow status does not establish regulatory compliance or enable production sales.
+using the transaction-local verified identity. Platform review and requirement configuration require
+provider-verified MFA and permission checks in both the API and database. Phase 3 stores document
+bytes in private local Supabase Storage; the application database stores metadata, checksum, type,
+size, scan state and an opaque key. The runtime role cannot write Phase 3 tables directly, and the
+API authorizes reads before streaming files. Local ClamAV 1.5.5 scans immutable stored bytes; scan
+outcomes are checksum bound. Scanner failure or unavailable state remains quarantined and cannot
+pass review, download, or eligibility. MIME and signature checks are not malware scanning, and neither
+malware scanning nor human review proves authenticity. Scanner-backed synthetic-file and full local
+integration checks passed. Production scanner operations, retention, backups, monitoring, and key
+rotation remain launch requirements.
+
+Eligibility is a software check over configured requirements and verified evidence; it does not
+prove legal or regulatory compliance, authorize LPG sales, or establish supplier compliance. Staff
+invitations require explicit verified-recipient acceptance and use token hashes plus rotating,
+single-use tokens. The local notification outbox can deliver through a development-only SMTP catcher;
+production email is disabled and no production provider is configured. Never copy local provider
+keys into production settings or send a live invitation during local integration testing.

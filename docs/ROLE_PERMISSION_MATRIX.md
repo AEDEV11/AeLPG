@@ -31,6 +31,13 @@ frontend visibility is not an authorization boundary.
 also prohibit self-assignment and keep `SUPER_ADMIN` changes CLI-only. Supplier owners do not inherit
 platform privileges. Branch managers do not inherit supplier-wide or unrelated branch access.
 
+Invitation operations revalidate these grants in PostgreSQL. Owners and supplier administrators may
+invite only roles within their supplier authority. A branch manager may invite or revoke staff only
+inside a branch where the member has `member.manage`; the target role must be branch scoped and
+cannot confer supplier-wide rights. Invitation flows cannot create platform roles or transfer the
+last active supplier owner. Existing applicable membership conflicts require a separate authorized
+membership workflow; acceptance never silently replaces an existing role.
+
 ## Permission registry
 
 The current registry contains:

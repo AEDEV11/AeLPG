@@ -3,9 +3,9 @@
 ## Project goal
 
 Build AeLPG as a secure, modular LPG marketplace and business operations platform for the
-Philippines. Support authorized suppliers and lawful fulfillment. Phase 2 implements local
-authentication and tenant security; ordering, payments, supplier onboarding, and production
-operations are not live.
+Philippines. Support authorized suppliers and lawful fulfillment. Phase 3 implements supplier
+onboarding, compliance, branch management, and the product catalog; ordering, payments, and live LPG
+operations are not active.
 
 ## Architecture
 

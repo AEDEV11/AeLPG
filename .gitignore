@@ -56,5 +56,9 @@ Thumbs.db
 .idea/
 .aws/
 .codex/
+.claude/
+.agents/sessions/
+.agents/logs/
+.agents/tmp/
 .vscode/*
 !.vscode/extensions.json

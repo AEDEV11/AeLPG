@@ -1,6 +1,6 @@
 # Partner and Admin dashboard design guidelines
 
-**Status:** Phase 3 guidance only. No Partner/Admin application shell or business workflow is implemented by AELPG-003A.
+**Status:** Phase 3 guidance applied to the AELPG-004 Partner and Admin workspaces. Remaining keyboard, screen-reader, zoom, and signed-in visual checks are still required before release review.
 
 ## Design goals
 
@@ -16,7 +16,7 @@
 - **Tablet and phone:** collapse the rail into a compact top navigation with a working menu control. Keep the selected page and primary action visible without horizontal scrolling. Do not add inert menu buttons.
 - **Page width:** constrain dense forms and long reading views; allow tables and review queues to use the remaining width. Keep action buttons and focus outlines inside the viewport.
 
-The current `DashboardLayout` provides a brand, optional navigation, title, actions, and theme. It is a shell foundation only; it does not implement a mobile menu, role-aware navigation, breadcrumbs, or data widgets.
+The shared `DashboardLayout` provides the brand, optional navigation, title, actions, and theme. The current Partner and Admin route navigation remains destination-based and server-rendered. Add mobile-menu or role-aware navigation only with a working accessible behavior and an active requirement.
 
 ## Page patterns
 
@@ -49,4 +49,4 @@ The current `DashboardLayout` provides a brand, optional navigation, title, acti
 
 Use `@aelpg/ui` for `BrandLogo`, common status/empty/error/loading feedback, and the existing dashboard shell. Use `@aelpg/assets` for verified artwork paths. Add a shared table, breadcrumb, dialog, upload, or wizard component only when an active acceptance criterion needs it and its behavior can be implemented and tested. Keep business rules, tenant ownership, and approval outcomes on the server/database.
 
-The AELPG-004 Partner workspace and Admin review/catalog routes reuse `DashboardLayout`, `StatusIndicator`, `EmptyState`, shared type, color, and focus tokens. Their server requests continue to pass through the authenticated API; route visibility does not confer supplier or platform permissions. Compliance metadata views state the current absence of private document upload.
+The AELPG-004 Partner workspace covers supplier application, compliance evidence upload, branch hours and schedule overrides, PostGIS service areas, supplier/branch product listings, PHP prices and immutable history. The Admin workspace covers application and evidence review, requirement configuration, and software eligibility. These routes reuse `DashboardLayout`, `StatusIndicator`, shared type, color, focus, and asset packages. Server actions call authenticated API operations; route visibility does not confer supplier or platform permissions. The UI distinguishes evidence/workflow status from legal compliance and does not enable checkout or live sales.

@@ -28,4 +28,22 @@ describe("environment configuration", () => {
     expect(() => environmentSchema.parse({ API_PORT: "70000" })).toThrow();
     expect(() => environmentSchema.parse({ DATABASE_URL: "not-a-url" })).toThrow();
   });
+
+  it("requires runtime services in production without requiring an operator connection", () => {
+    const base = {
+      NODE_ENV: "production",
+      APP_URL: "https://customer.example",
+      API_CORS_ORIGINS: "https://customer.example",
+      DATABASE_URL: "postgresql://localhost/aelpg",
+      SUPABASE_URL: "https://project.example",
+      SUPABASE_PUBLISHABLE_KEY: "public-key",
+      SUPABASE_SECRET_KEY: "server-key",
+    };
+
+    const environment = environmentSchema.parse(base);
+    expect(environment.DIRECT_DATABASE_URL).toBeUndefined();
+    expect(environment.DATABASE_URL).toBe(base.DATABASE_URL);
+    expect(() => environmentSchema.parse({ ...base, DATABASE_URL: undefined })).toThrow();
+    expect(() => environmentSchema.parse({ ...base, SUPABASE_SECRET_KEY: undefined })).toThrow();
+  });
 });

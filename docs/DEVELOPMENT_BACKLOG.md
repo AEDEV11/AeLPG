@@ -2,21 +2,21 @@
 
 Statuses: NOT_STARTED, IN_PROGRESS, BLOCKED, IN_REVIEW, TESTING, COMPLETED.
 
-| ID         | Priority | Task                                                                                                  | Dependencies                    | Status      |
-| ---------- | -------- | ----------------------------------------------------------------------------------------------------- | ------------------------------- | ----------- |
-| AELPG-001  | P0       | Phase 0 requirements, repository assessment, architecture, ERD, threat/compliance review, and backlog | None                            | COMPLETED   |
-| AELPG-002  | P0       | Phase 1 monorepo, tooling, active app shells, shared packages, PostGIS migration, tests, and CI       | AELPG-001                       | COMPLETED   |
-| AELPG-003  | P0       | Authentication, roles, sessions, tenant isolation, and security tests                                 | AELPG-002                       | COMPLETED   |
-| AELPG-003A | P0       | Phase 2.5 brand assets, shared design foundation, and customer-web integration                        | AELPG-003                       | COMPLETED   |
-| AELPG-004  | P0       | Supplier onboarding, compliance management, branch management, product catalog, and approval controls | AELPG-003A technical completion | IN_PROGRESS |
-| AELPG-005  | P0       | Branch pricing, inventory ledger, and concurrency safety                                              | AELPG-004                       | NOT_STARTED |
-| AELPG-006  | P0       | Customer discovery, service areas, checkout, and order state machine                                  | AELPG-005                       | NOT_STARTED |
-| AELPG-007  | P0       | Authorized delivery assignment, confirmation, and incident handling                                   | AELPG-006                       | NOT_STARTED |
-| AELPG-008  | P0       | Cash-on-delivery reconciliation, audit, support, notifications, and basic reporting                   | AELPG-007                       | NOT_STARTED |
-| AELPG-009  | P0       | Security hardening, operational readiness, and MVP acceptance tests                                   | AELPG-003 through AELPG-008     | NOT_STARTED |
-| AELPG-010  | P0       | Controlled pilot preparation and approval gates                                                       | AELPG-009                       | NOT_STARTED |
-| AELPG-011  | P1       | Validated subscription and supplier billing capabilities                                              | AELPG-010                       | NOT_STARTED |
-| AELPG-012  | P2       | Native customer and delivery applications                                                             | Pilot validation                | NOT_STARTED |
+| ID         | Priority | Task                                                                                                                          | Dependencies                    | Status      |
+| ---------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ----------- |
+| AELPG-001  | P0       | Phase 0 requirements, repository assessment, architecture, ERD, threat/compliance review, and backlog                         | None                            | COMPLETED   |
+| AELPG-002  | P0       | Phase 1 monorepo, tooling, active app shells, shared packages, PostGIS migration, tests, and CI                               | AELPG-001                       | COMPLETED   |
+| AELPG-003  | P0       | Authentication, roles, sessions, tenant isolation, and security tests                                                         | AELPG-002                       | COMPLETED   |
+| AELPG-003A | P0       | Phase 2.5 brand assets, shared design foundation, and customer-web integration                                                | AELPG-003                       | COMPLETED   |
+| AELPG-004  | P0       | Supplier onboarding, compliance, branches, catalog/pricing, staff lifecycle, notifications, security and dashboard acceptance | AELPG-003A technical completion | IN_PROGRESS |
+| AELPG-005  | P0       | Branch pricing, inventory ledger, and concurrency safety                                                                      | AELPG-004                       | NOT_STARTED |
+| AELPG-006  | P0       | Customer discovery, service areas, checkout, and order state machine                                                          | AELPG-005                       | NOT_STARTED |
+| AELPG-007  | P0       | Authorized delivery assignment, confirmation, and incident handling                                                           | AELPG-006                       | NOT_STARTED |
+| AELPG-008  | P0       | Cash-on-delivery reconciliation, audit, support, notifications, and basic reporting                                           | AELPG-007                       | NOT_STARTED |
+| AELPG-009  | P0       | Security hardening, operational readiness, and MVP acceptance tests                                                           | AELPG-003 through AELPG-008     | NOT_STARTED |
+| AELPG-010  | P0       | Controlled pilot preparation and approval gates                                                                               | AELPG-009                       | NOT_STARTED |
+| AELPG-011  | P1       | Validated subscription and supplier billing capabilities                                                                      | AELPG-010                       | NOT_STARTED |
+| AELPG-012  | P2       | Native customer and delivery applications                                                                                     | Pilot validation                | NOT_STARTED |
 
 ## AELPG-003 acceptance tracking
 
@@ -63,13 +63,39 @@ for public launch.
 Commercial-use licensing verification is a separate public-launch requirement, not a Phase 3
 development blocker.
 
-## AELPG-004 initial implementation
+## AELPG-004 verification and remaining closure work
 
-- Implemented in this work slice: supplier application draft/edit/submit and platform review;
-  compliance metadata create/edit/review; branch create/read/update; shared product master and
-  supplier catalog selection; Partner and Admin pages built on `@aelpg/ui`.
-- Security boundary: API permission and MFA guards, database permission checks, identity-scoped
-  transactions, audit entries, RLS, and least-privilege `aelpg_app` reads remain in force.
-- Still required: apply and exercise the additive migration only on the isolated local stack; complete
-  focused workflow and RLS verification; configure a private document-storage design before any
-  document upload is accepted. AELPG-004 remains `IN_PROGRESS`.
+- Implemented and verified on the local development stack: application state/review/activation;
+  configurable evidence requirements; private compliance storage and document review; expiry and
+  document-backed software eligibility; branch details, weekly hours, schedule exceptions, and
+  PostGIS service areas; product master and supplier catalog; branch listings, PHP pricing,
+  exchange-policy fields, and append-only price history; audit events; Partner and Admin dashboards.
+- Verification: all 20 migrations applied locally; Prisma validation/generation, API/web tests and
+  production builds, local RLS/security tests, invitation/notification database tests, Auth/Storage
+  integration, asset validation and production dependency audit passed. Evidence is in
+  `docs/TEST_RESULTS.md` and `docs/PHASE_03_ACCEPTANCE_REPORT.md`.
+- The local `pnpm dev` entry point now rejects non-loopback, non-`aelpg`, or non-`aelpg_app`
+  database targets before starting Turbo. The API dev task explicitly receives the validated
+  `DATABASE_URL`; a real local startup was verified against the runtime role.
+- Implemented: invitations and membership transitions, notification outbox and UI, local SMTP catcher
+  delivery, private compliance quarantine, supplier/branch operations, catalog/pricing and audit.
+- Remaining closure work: capture privileged Admin dashboard/MFA and complete Partner role workflows
+  in an authenticated browser; complete authenticated dashboard viewport, axe and zoom checks.
+  Production hosting, email provider, scanner operations, Storage lifecycle/backup, legal/privacy
+  review and commercial artwork licensing remain release gates.
+- Release boundary: private Storage is configured only for local development. Production secrets,
+  storage lifecycle/backups, email delivery, legal review, licensing, and operational readiness
+  remain unconfigured. AELPG-004 stays `IN_PROGRESS`; no real LPG sales are enabled.
+
+## AELPG-004 closure blockers and follow-ups
+
+| ID           | Priority | Task                                                                                            | Status                             |
+| ------------ | -------- | ----------------------------------------------------------------------------------------------- | ---------------------------------- |
+| AELPG-004-B1 | P0       | Run scanner-backed malware/quarantine verification and document production scanner operations   | COMPLETED locally; production open |
+| AELPG-004-B2 | P1       | Privileged Admin dashboard capture, Partner role matrix and Phase 3 accessibility/browser sweep | IN_PROGRESS                        |
+| AELPG-004-B3 | P0       | Fail closed on unsafe local dev database target and verify environment pass-through             | COMPLETED                          |
+| AELPG-004-B4 | P1       | Diagnose intermittent bounded statement timeout during supplier membership revocation           | IN_PROGRESS                        |
+| AELPG-004-R1 | P1       | Configure and verify production email adapter and delivery semantics                            | NOT_STARTED; production release    |
+| AELPG-004-R2 | P1       | Production Storage access, retention, backup/restore, monitoring and legal/privacy review       | NOT_STARTED; production release    |
+
+Do not start AELPG-005 or Phase 4 while AELPG-004 remains in progress.

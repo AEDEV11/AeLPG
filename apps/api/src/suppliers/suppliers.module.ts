@@ -6,10 +6,12 @@ import {
   SuppliersController,
 } from "./suppliers.controller.js";
 import { SuppliersService } from "./suppliers.service.js";
+import { PrivateDocumentStorageService } from "./private-document-storage.service.js";
+import { ComplianceMalwareScannerService } from "./compliance-malware-scanner.service.js";
 
 @Module({
   imports: [AuthModule],
   controllers: [SuppliersController, SupplierAdministrationController, CatalogController],
-  providers: [SuppliersService],
+  providers: [PrivateDocumentStorageService, ComplianceMalwareScannerService, SuppliersService],
 })
 export class SuppliersModule {}

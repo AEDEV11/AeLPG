@@ -7,7 +7,7 @@
     "node": ">=22.12.0 <23"
   },
   "scripts": {
-    "dev": "turbo run dev --parallel",
+    "dev": "node scripts/dev-local.mjs",
     "build": "turbo run build",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "turbo run typecheck",
@@ -21,15 +21,25 @@
     "assets:package": "python3 scripts/package-brand-assets.py",
     "db:generate": "pnpm --filter @aelpg/database generate",
     "db:validate": "pnpm --filter @aelpg/database validate",
+    "db:local:verified": "node packages/database/scripts/with-local-database.mjs",
     "db:bootstrap-app-role": "pnpm --filter @aelpg/database bootstrap:app-role",
     "db:test:rls": "pnpm --filter @aelpg/database test:rls",
+    "db:test:invitations": "pnpm --filter @aelpg/database test:invitations",
+    "db:test:notifications": "pnpm --filter @aelpg/database test:notifications",
+    "auth:local:staff-integration": "pnpm --filter @aelpg/database build && pnpm --filter @aelpg/api build && pnpm --filter @aelpg/api test:integration",
     "db:migrate:dev": "pnpm --filter @aelpg/database migrate:dev",
     "db:migrate:deploy": "pnpm --filter @aelpg/database migrate:deploy",
     "db:studio": "pnpm --filter @aelpg/database studio",
     "auth:local:start": "node scripts/start-supabase-local.mjs",
     "auth:local:env": "node scripts/sync-supabase-env.mjs",
     "auth:local:status": "pnpm exec supabase status",
-    "auth:local:integration": "pnpm --filter @aelpg/database build && pnpm --filter @aelpg/api build && pnpm --filter @aelpg/api test:integration"
+    "storage:local:configure": "pnpm --filter @aelpg/api configure:local-storage",
+    "storage:local:reconcile": "node apps/api/scripts/reconcile-compliance-storage.mjs",
+    "auth:local:integration": "pnpm --filter @aelpg/database build && pnpm --filter @aelpg/api build && pnpm --filter @aelpg/api test:integration",
+    "scanner:local:start": "node scripts/scanner-local.mjs start",
+    "scanner:local:status": "node scripts/scanner-local.mjs status",
+    "scanner:local:stop": "node scripts/scanner-local.mjs stop",
+    "scanner:local:test": "pnpm --filter @aelpg/api build && pnpm --filter @aelpg/api verify:scanner"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

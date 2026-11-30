@@ -34,6 +34,12 @@ describe("authentication OpenAPI contract", () => {
       ["/api/v1/admin/suppliers/{supplierId}/members/{userId}", "delete"],
       ["/api/v1/admin/suppliers/{supplierId}/branches/{branchId}/members/{userId}", "post"],
       ["/api/v1/admin/suppliers/{supplierId}/branches/{branchId}/members/{userId}", "delete"],
+      ["/api/v1/suppliers/{supplierId}/invitations", "post"],
+      ["/api/v1/suppliers/{supplierId}/branches/{branchId}/invitations", "post"],
+      ["/api/v1/invitations/accept", "post"],
+      ["/api/v1/invitations/decline", "post"],
+      ["/api/v1/notifications", "get"],
+      ["/api/v1/notifications/read-all", "patch"],
     ] as const;
     for (const [path, method] of protectedOperations) {
       const operation = document.paths[path]?.[method];

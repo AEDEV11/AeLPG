@@ -1,5 +1,127 @@
+import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { createConnection } from "node:net";
+import { resolve } from "node:path";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
+import dotenv from "dotenv";
+
+dotenv.config({ path: resolve(process.cwd(), "../../.env") });
+
+function assertLocalUrl(value, expectedUser, expectedPort) {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "postgresql:" &&
+      ["127.0.0.1", "localhost", "::1"].includes(url.hostname.replace(/^\[|\]$/g, "")) &&
+      (url.port || "5432") === String(expectedPort) &&
+      url.pathname === "/aelpg" &&
+      decodeURIComponent(url.username) === expectedUser
+    );
+  } catch {
+    return false;
+  }
+}
+
+if (
+  !assertLocalUrl(process.env.DATABASE_URL, "aelpg_app", 5432) ||
+  !assertLocalUrl(process.env.DIRECT_DATABASE_URL, "aelpg", 5432)
+) {
+  throw new Error(
+    "Auth integration refuses non-local database targets; set local aelpg/aelpg_app URLs first.",
+  );
+}
+
+let supabaseUrl;
+try {
+  supabaseUrl = new URL(process.env.SUPABASE_URL ?? "");
+} catch {
+  throw new Error("Auth integration requires the local AeLPG Supabase URL.");
+}
+if (
+  !["127.0.0.1", "localhost", "::1"].includes(supabaseUrl.hostname.replace(/^\[|\]$/g, "")) ||
+  supabaseUrl.port !== "54421"
+) {
+  throw new Error("Auth integration requires the local AeLPG Supabase service on port 54421.");
+}
+
+const appUrl = new URL(process.env.APP_URL ?? "");
+if (
+  appUrl.protocol !== "http:" ||
+  !["127.0.0.1", "localhost", "::1"].includes(appUrl.hostname.replace(/^\[|\]$/g, "")) ||
+  appUrl.port !== "3000"
+) {
+  throw new Error("Auth integration email links must use the local application origin.");
+}
+
+const clamavHost = process.env.CLAMAV_HOST ?? "127.0.0.1";
+const clamavPort = Number(process.env.CLAMAV_PORT ?? 3310);
+if (
+  !["127.0.0.1", "localhost", "::1"].includes(clamavHost) ||
+  !Number.isInteger(clamavPort) ||
+  clamavPort !== 3310 ||
+  !(await canConnect(clamavHost, clamavPort))
+) {
+  throw new Error("Auth integration requires the real AeLPG ClamAV service on local port 3310.");
+}
+
+function canConnect(host, port) {
+  return new Promise((resolveConnection) => {
+    const socket = createConnection({ host, port, timeout: 1_500 });
+    socket.setTimeout(1_500);
+    const finish = (result) => {
+      socket.destroy();
+      resolveConnection(result);
+    };
+    socket.once("connect", () => finish(true));
+    socket.once("error", () => finish(false));
+    socket.once("timeout", () => finish(false));
+  });
+}
+
+let smtpHost = "127.0.0.1";
+let smtpPort = 54425;
+if (!(await canConnect(smtpHost, smtpPort))) {
+  let containerAddress;
+  try {
+    containerAddress = execFileSync(
+      "docker",
+      [
+        "inspect",
+        "supabase_inbucket_aelpg",
+        "--format",
+        "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}",
+      ],
+      { encoding: "utf8" },
+    ).trim();
+  } catch {
+    throw new Error("The local Inbucket SMTP service is unavailable.");
+  }
+  const octets = containerAddress.split(".").map(Number);
+  const isPrivateIpv4 =
+    octets.length === 4 &&
+    octets.every((octet) => Number.isInteger(octet) && octet >= 0 && octet <= 255) &&
+    (octets[0] === 10 ||
+      (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31) ||
+      (octets[0] === 192 && octets[1] === 168));
+  if (!isPrivateIpv4 || !(await canConnect(containerAddress, 1025))) {
+    throw new Error("The local Inbucket SMTP service is unavailable.");
+  }
+  smtpHost = containerAddress;
+  smtpPort = 1025;
+}
+
+const integrationEnvironment = {
+  ...process.env,
+  EMAIL_PROVIDER: "smtp",
+  SMTP_HOST: smtpHost,
+  SMTP_PORT: String(smtpPort),
+  CLAMAV_HOST: clamavHost,
+  CLAMAV_PORT: String(clamavPort),
+  EMAIL_FROM: "no-reply@aelpg.local",
+  NOTIFICATION_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+};
 
 const port = Number(process.env.API_TEST_PORT ?? 4101);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -9,7 +131,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 const apiUrl = `http://127.0.0.1:${port}`;
 const server = spawn(process.execPath, ["dist/main.js"], {
   cwd: process.cwd(),
-  env: { ...process.env, API_PORT: String(port), NODE_ENV: "test" },
+  env: { ...integrationEnvironment, API_PORT: String(port), NODE_ENV: "test" },
   stdio: ["ignore", "pipe", "pipe"],
 });
 let serverExited = false;
@@ -44,7 +166,7 @@ try {
 
   const integrationProcess = spawn(process.execPath, ["scripts/verify-auth-local.mjs"], {
     cwd: process.cwd(),
-    env: { ...process.env, API_TEST_URL: apiUrl },
+    env: { ...integrationEnvironment, API_TEST_URL: apiUrl },
     stdio: ["ignore", "pipe", "pipe"],
   });
   const integration = await new Promise((resolve) => {

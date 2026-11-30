@@ -473,6 +473,129 @@ select:focus-visible {
   padding: clamp(1rem, 3vw, 1.75rem);
 }
 
+.invitation-shell {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: 1rem;
+}
+
+.invitation-card {
+  width: min(100%, 38rem);
+}
+
+.invitation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 1.25rem;
+}
+
+.invitation-card button,
+.invitation-card a {
+  min-height: 2.75rem;
+}
+
+.staff-panel {
+  display: grid;
+  gap: 1rem;
+}
+
+.staff-panel h3 {
+  margin: 0.75rem 0 0;
+}
+
+.staff-row {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.staff-row p {
+  margin: 0.35rem 0;
+}
+
+.staff-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.staff-actions label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.notification-center {
+  position: relative;
+  z-index: 20;
+}
+
+.notification-popover {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: min(75vh, 36rem);
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 0.875rem;
+  background: var(--color-surface);
+  padding: 1rem;
+  box-shadow: 0 1rem 2.5rem rgb(13 27 42 / 18%);
+}
+
+.notification-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.notification-row {
+  border-bottom: 1px solid var(--color-border);
+  padding-block: 0.5rem;
+}
+
+.notification-row.is-unread {
+  border-inline-start: 0.25rem solid var(--flame-orange);
+  padding-inline-start: 0.5rem;
+}
+
+.notification-link {
+  display: grid;
+  width: 100%;
+  gap: 0.35rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0.5rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notification-link:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.notification-link time {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 30rem) {
+  .invitation-actions,
+  .staff-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .staff-actions .button {
+    width: 100%;
+  }
+}
+
 .operations-card h2,
 .operations-card h3 {
   margin: 0;
@@ -553,6 +676,56 @@ select:focus-visible {
 .operations-form-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-top: 1rem;
+}
+
+.operations-branch-settings {
+  display: grid;
+  flex: 1 1 100%;
+  min-width: 0;
+  gap: 1.25rem;
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--color-border);
+  padding-top: 1.25rem;
+}
+
+.operations-branch-settings section {
+  display: grid;
+  min-width: 0;
+  gap: 0.5rem;
+}
+
+.operations-branch-settings h4,
+.operations-branch-settings h5 {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+}
+
+.operations-hours-row {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) minmax(7rem, 0.7fr) repeat(2, minmax(7rem, 1fr));
+  align-items: end;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  padding-block: 0.65rem;
+}
+
+.operations-hours-row > strong {
+  padding-bottom: 0.65rem;
+}
+
+.operations-form .operations-checkbox {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 0.5rem;
+}
+
+.operations-form .operations-checkbox input {
+  width: 1.15rem;
+  min-height: 1.15rem;
+  margin: 0;
+  accent-color: var(--brand-primary);
 }
 
 .operations-form-wide {
@@ -646,6 +819,14 @@ select:focus-visible {
 
   .operations-review-item {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .operations-hours-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .operations-hours-row > strong {
+    grid-column: 1 / -1;
   }
 }
 

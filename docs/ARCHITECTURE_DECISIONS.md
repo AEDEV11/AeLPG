@@ -80,8 +80,56 @@
 - Reason: The existing `aelpg_app` role is intentionally least-privilege; supplier onboarding must
   not gain direct membership, tenant, or audit write access. Workflow decisions belong to the API and
   database, not dashboard visibility.
-- Boundary: Compliance records in the initial implementation contain metadata only. File storage is
-  not configured, and a metadata review state does not establish legal or regulatory compliance.
-  Catalog selection does not set price, inventory, customer availability, or sales eligibility.
-- Revisit when: a private document storage provider and lifecycle are approved, and before any live
-  supplier operation is enabled.
+- Boundary: Compliance review and eligibility are internal workflow controls, not legal or
+  regulatory certification. Catalog prices are partner-entered administrative values and do not
+  enable customer checkout or sales.
+- Revisit when: production operations or later ordering requirements are designed. Staff invitations
+  and notification delivery have since been implemented under ADR-010.
+
+## ADR-009: Store supplier evidence in private Supabase Storage
+
+- Status: Accepted for local Phase 3 implementation; production lifecycle remains open.
+- Decision: Keep uploaded compliance bytes in a private Supabase Storage bucket. Store only
+  supplier/record-linked metadata, SHA-256, size, MIME type, review state, and an opaque object key
+  in the separate application database. The API authorizes ownership and streams bytes with private
+  no-store headers; it does not expose public or signed object URLs.
+- Validation: The local bucket is private, accepts PDF/JPEG/PNG up to 4 MiB, and the API signature-
+  sniffs bytes, requires declared MIME equality, records metadata through an audited DB function,
+  and removes uploaded bytes if metadata registration fails.
+- Boundary: Production bucket policies, retention, backups, monitoring, incident response, and
+  credentials are not configured. Evidence review does not establish legal compliance.
+- Revisit when: production storage and document-retention operations are approved.
+
+## ADR-010: Keep invitations and notification delivery transactional
+
+- Status: Accepted for local Phase 3 implementation; production providers remain open.
+- Decision: Store supplier/branch invitations, append-only invitation events, recipient notifications,
+  and email delivery attempts in PostgreSQL. Create notifications/outbox rows in the domain
+  transaction, claim deliveries with bounded worker leases, and retry only classified transient
+  provider failures. Persist only token hashes in invitation rows; keep the raw link in a temporary
+  authenticated-encryption payload that is erased after terminal delivery handling.
+- Reason: Membership activation, invitation state and the recipient's audit/notification evidence
+  must not diverge under process interruption. Queue leases and deduplication allow safe worker
+  recovery without Redis.
+- Boundary: Local SMTP is development-only and records provider acceptance, not inbox delivery.
+  Production email is disabled. There is no delivery webhook, push or SMS provider. Invite acceptance
+  is explicit, verified-email-bound, atomic and rechecks inviter authority. Owner transfer remains a
+  separate controlled workflow.
+- Revisit when: a production email provider and delivery webhook, distributed abuse control, or
+  push/SMS channel is approved.
+
+## ADR-011: Scan persisted compliance bytes in an isolated local ClamAV service
+
+- Status: Accepted for local Phase 3 verification; production scanner operations remain open.
+- Decision: Keep supplier files private and quarantined, persist metadata before scanning, read the
+  stored object back, and bind the scan outcome to its checksum and document version. Use a reviewed,
+  digest-pinned official ClamAV container for local development with loopback-only access, resource
+  limits, persistent signature data and fail-closed API behavior. Keep a read-only storage/database
+  reconciliation command; do not automatically purge historical documents.
+- Reason: A format signature is not malware detection. Review, download and eligibility need evidence
+  that the exact private object version passed a real scanner before a human review step.
+- Boundary: Local ClamAV and synthetic test evidence do not establish authenticity or legal
+  compliance. Production scanner hosting, monitoring, update policy, retention, incident response,
+  and Storage backup/restore remain separately reviewed release requirements.
+- Revisit when: a production scanning service, deployment environment, retention policy or approved
+  alternative scanner is selected.

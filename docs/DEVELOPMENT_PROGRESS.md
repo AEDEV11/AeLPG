@@ -9,7 +9,7 @@ Catalog (AELPG-004).
 
 | ID         | Status      | Evidence                                                                                                                                                                                                                                                                                                |
 | ---------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AELPG-001  | COMPLETED   | Requirements, repository assessment, MVP, architecture, data model, threat/compliance review, UX plan, and backlog are documented.                                                                                                                                                                   |
+| AELPG-001  | COMPLETED   | Requirements, repository assessment, MVP, architecture, data model, threat/compliance review, UX plan, and backlog are documented.                                                                                                                                                                      |
 | AELPG-002  | COMPLETED   | Monorepo, customer web, API, shared packages, PostGIS foundation, CI, tests, and local checks are in place.                                                                                                                                                                                             |
 | AELPG-003  | COMPLETED   | Supabase Auth, profiles/RBAC, database RLS, account API/UI, administrative MFA, and local integration checks pass; evidence is recorded in TEST_RESULTS.md.                                                                                                                                             |
 | AELPG-003A | COMPLETED   | Technical implementation and audit completed; 19 originals and 91 derivatives preserved, shared packages retained, and logo concept 01 approved as the working identity. Commercial-use licensing, favicon refinement, out-of-stock artwork, and remaining accessibility review are tracked separately. |
@@ -53,34 +53,43 @@ Catalog (AELPG-004).
 
 ## Phase 3 implementation
 
-- The initial Git baseline records an initial, unverified AELPG-004 implementation. It is not a
-  production-ready release and does not enable LPG sales.
-- AELPG-004 is active. Its implementation must keep verified identity, tenant authorization, RLS,
-  private-document handling, and audit controls enforced by the API/database.
-- Partner and Admin experiences reuse `@aelpg/ui`, `@aelpg/assets`, and the dashboard guidance. UI
-  visibility does not replace server authorization.
-- Product catalog work in this phase does not enable branch pricing, inventory movements, checkout,
-  ordering, or live LPG sales; those remain later release-gated capabilities.
-- Initial implementation now includes additive supplier application, compliance metadata, branch,
-  product master, and supplier catalog schema/API work, with Partner and Admin routes reusing
-  `@aelpg/ui`. Branch details can be created, read, and updated under supplier or branch-scoped
-  authorization. Private document upload/storage remains explicitly unimplemented until an
-  authorized private storage design is configured.
-- The additive AELPG-004 migration has not been applied. The configured database target was not
-  verified as loopback-only, so no migration command was run. Apply and exercise it against the
-  isolated local Supabase/Postgres development stack before treating this slice as complete.
-- The session-referenced Phase 3 master prompt is not present in the checkout. Work is based on the
-  checked-in business, API, security, role, and dashboard specifications; no missing prompt content
-  is being represented as verified acceptance criteria. The exact Phase 3 baseline/continuation
-  prompt supplied on 2026-11-30 is now preserved in `docs/prompts/PHASE_03_SUPPLIER_MANAGEMENT.md`.
+- The initial local Git baseline is `984aab0fb29aadfcd69e155f2cd075626fbab825` and explicitly
+  records an initial, unverified Phase 3 implementation. It is not a production-ready release.
+- Ten additive Phase 3 migrations are applied to the isolated local `aelpg` database; Prisma reports
+  all 20 migrations applied, PostGIS 3.5.2 is available, and pre-existing records were preserved.
+  Supabase Auth/Storage remains a separate local service.
+- Implemented API and database work covers supplier application submission/review/activation,
+  configurable compliance requirements, private evidence upload/review, expiry and evidence-backed
+  eligibility, branch details/hours/overrides/PostGIS service areas, shared and supplier catalogs,
+  branch listings, PHP pricing, exchange terms, immutable price history, and audit events.
+- Partner and Admin dashboards use `@aelpg/ui`, `@aelpg/assets`, shared tokens, and
+  `DASHBOARD_DESIGN_GUIDELINES.md`. Mutations call authenticated API operations; UI visibility does
+  not replace server/database authorization.
+- RLS, composite tenant keys, SECURITY DEFINER ownership/ACL/search-path checks, and least-privilege
+  `aelpg_app` remain enabled. Actual local RLS and provider/API supplier workflow tests pass.
+- Staff invitations support supplier and branch scope, token rotation, accept/decline/revoke/cancel,
+  history, membership role changes and revocation. Database-backed notifications, a transactional
+  delivery queue, local SMTP catcher and notification dashboard are implemented and covered by the
+  local security and provider integration suites.
+- Compliance uploads are private, format/size/signature validated and quarantined. The pinned local
+  ClamAV 1.5.5 service now scans the exact stored bytes and SHA-256; clean fixtures, EICAR detection,
+  fail-closed quarantine and the full local Auth/Storage integration passed. File signature checks
+  are not malware scans. The read-only storage/database reconciliation command found zero missing
+  or orphaned local objects. Production scanner operations remain a release requirement.
+- The exact Phase 3 prompt supplied on 2026-11-30 is preserved in
+  `docs/prompts/PHASE_03_SUPPLIER_MANAGEMENT.md`. Earlier unavailable prompts were not reconstructed.
+- No checkout, reservations, inventory movement, payments, delivery dispatch, production hosting,
+  or real LPG sales were activated.
 
 ## Repository baseline
 
-- The original workspace files were untracked when Phase 2 began; no commit or remote exists.
+- Initial local commit `984aab0fb29aadfcd69e155f2cd075626fbab825` was created after staged-content
+  review and secret scanning. It records an initial, unverified Phase 3 implementation, not a
+  production-ready release. No Git remote is configured and nothing was pushed.
 - Node.js 22.23.1 is the selected local version, recorded in `.nvmrc`; CI reads the same file. The
   default shell pnpm shim is not the project-pinned version, so repository commands use pnpm 12.23.0.
-- The complete master prompt was provided as a session attachment, but `docs/MASTER_PROMPT.md` is
-  absent. No replacement copy was fabricated.
+- The earlier Phase 2 master prompt was unavailable and was not reconstructed. The exact Phase 3
+  prompt supplied for AELPG-004 is stored at `docs/prompts/PHASE_03_SUPPLIER_MANAGEMENT.md`.
 - An unrelated Supabase stack was already running on its default ports. AeLPG uses ports 54420–54429
   and a separate loopback Docker network; the existing stack was left running and unchanged.
 
@@ -102,11 +111,26 @@ configured.
   trusted edge control.
 - There is no production Auth project, email delivery provider, production supplier approval or
   evidence for live operations, legal review, production infrastructure, or live marketplace workflow.
-- AELPG-004 is still in progress. The new database migration needs local application and database
-  verification; private supplier document storage has not been configured.
+- AELPG-004 remains in progress: privileged Admin browser/MFA, the authenticated Partner role matrix,
+  and authenticated dashboard responsive/accessibility checks remain unverified. The local scanner
+  acceptance is complete, while production scanner operations, email provider, hosting,
+  legal/privacy review and artwork licensing remain release requirements.
+- An early dev-server launch used Turbo strict environment filtering, which dropped an explicit local
+  database override and caused one read-only `/auth/me` request to reach the hosted `DATABASE_URL`
+  from ignored `.env`; it failed on a missing profile relation. No migration or write was issued to
+  that target. The process was stopped and all later tests used verified local services. `pnpm dev`
+  now validates the loopback database and `aelpg_app` runtime role before Turbo starts; the API task
+  explicitly receives the validated URL. Accepted/rejected URL tests and a real local startup passed.
 - AELPG-003A uses logo concept 01 as the owner-approved working identity. Commercial-use licensing
   and public-launch review remain pending; no trademark registration or release clearance is claimed.
-- Authenticated account screens were source-reviewed but not visually captured without a test
-  session. Screen-reader and zoom testing remain manual follow-ups; no axe-core scanner was available.
+- The fictional local Partner dashboard was visually inspected in an authenticated browser session.
+  A fresh local Admin login rendered the expected protected-route AAL2/role gate, but no privileged
+  Admin dashboard capture or browser MFA enrollment was completed. Phase 3 responsive viewport,
+  screen-reader and 200%/400% zoom review were not completed; no axe-core scanner was available.
+- Two PostgreSQL timeout-cancellation entries are present in the reviewed 96-hour log window. The
+  log does not identify their statements; one earlier surfaced during membership revocation. Three
+  recent complete integration runs measured successful branch/supplier revocations at 36–91 ms.
+  The issue is intermittent and unresolved; the 1,500 ms limit remains and no mutation retry was
+  added. A separate transient Prisma/WASM CLI failure also remains unexplained.
 - The out-of-stock illustration target was omitted after visual review because the corresponding
   source panel depicts stocked cylinders. This nonessential image does not block AELPG-004.

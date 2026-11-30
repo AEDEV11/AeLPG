@@ -17,9 +17,12 @@
     "generate": "prisma generate",
     "validate": "prisma validate",
     "bootstrap:app-role": "node scripts/bootstrap-app-role.mjs",
-    "test:rls": "node scripts/verify-tenant-isolation.mjs",
+    "test:rls": "node scripts/verify-tenant-isolation.mjs && node scripts/verify-phase3-security.mjs",
+    "test:invitations": "node scripts/verify-invitations-notifications.mjs",
+    "test:notifications": "node scripts/verify-invitations-notifications.mjs",
     "migrate:dev": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
+    "migrate:deploy:local-verified": "node scripts/with-local-database.mjs db:migrate:deploy",
     "studio": "prisma studio"
   },
   "dependencies": {

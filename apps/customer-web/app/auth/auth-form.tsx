@@ -14,8 +14,31 @@ const titles: Record<AuthMode, string> = {
   "reset-password": "Choose a new password",
 };
 
+function hasControlCharacter(value: string): boolean {
+  return [...value].some((character) => {
+    const code = character.charCodeAt(0);
+    return code < 32 || code === 127;
+  });
+}
+
 function safeNextPath(value: string | null): string {
-  return value?.startsWith("/") && !value.startsWith("//") ? value : "/account";
+  if (
+    !value?.startsWith("/") ||
+    value.startsWith("//") ||
+    value.includes("\\") ||
+    hasControlCharacter(value)
+  ) {
+    return "/account";
+  }
+  try {
+    const base = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin);
+    const candidate = new URL(value, base);
+    return candidate.origin === base.origin
+      ? `${candidate.pathname}${candidate.search}${candidate.hash}`
+      : "/account";
+  } catch {
+    return "/account";
+  }
 }
 
 export function AuthForm({ mode }: { mode: AuthMode }) {
@@ -42,7 +65,8 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     try {
       const supabase = getSupabaseBrowserClient();
       if (!supabase) throw new Error("Account services are not configured in this environment.");
-      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+      const siteOrigin = process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin;
+      const redirectTo = `${siteOrigin}/auth/callback?next=${encodeURIComponent(
         mode === "forgot-password"
           ? "/auth/reset-password"
           : safeNextPath(searchParams.get("next")),

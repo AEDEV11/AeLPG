@@ -1,15 +1,23 @@
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
   IsDateString,
   IsEmail,
   IsIn,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   Length,
+  Matches,
   Max,
   Min,
+  ValidateIf,
+  ValidateNested,
 } from "class-validator";
+import { Type } from "class-transformer";
 
 export class CreateSupplierApplicationDto {
   @IsString()
@@ -121,6 +129,8 @@ export class ReviewComplianceRecordDto {
   note!: string;
 }
 
+export class ReviewComplianceDocumentDto extends ReviewComplianceRecordDto {}
+
 export class CreateProductDto {
   @IsString()
   @Length(2, 80)
@@ -141,6 +151,127 @@ export class CreateProductDto {
 }
 
 export class SetSupplierProductDto {
+  @IsBoolean()
+  isActive!: boolean;
+}
+
+export class BranchOperatingHourInput {
+  @IsNumber({ maxDecimalPlaces: 0 })
+  @Min(0)
+  @Max(6)
+  dayOfWeek!: number;
+
+  @IsBoolean()
+  isClosed!: boolean;
+
+  @ValidateIf((input: BranchOperatingHourInput) => !input.isClosed)
+  @IsString()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/)
+  opensAt?: string;
+
+  @ValidateIf((input: BranchOperatingHourInput) => !input.isClosed)
+  @IsString()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/)
+  closesAt?: string;
+}
+
+export class SetBranchOperatingHoursDto {
+  @IsArray()
+  @ArrayMinSize(7)
+  @ArrayMaxSize(7)
+  @ValidateNested({ each: true })
+  @Type(() => BranchOperatingHourInput)
+  hours!: BranchOperatingHourInput[];
+}
+
+export class BranchScheduleOverrideDto {
+  @IsDateString()
+  date!: string;
+
+  @IsBoolean()
+  isClosed!: boolean;
+
+  @ValidateIf((input: BranchScheduleOverrideDto) => !input.isClosed)
+  @IsString()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/)
+  opensAt?: string;
+
+  @ValidateIf((input: BranchScheduleOverrideDto) => !input.isClosed)
+  @IsString()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/)
+  closesAt?: string;
+
+  @IsString()
+  @Length(3, 500)
+  reason!: string;
+}
+
+export class BranchServiceAreaDto {
+  @IsString()
+  @Length(2, 120)
+  name!: string;
+
+  @IsObject()
+  geojson!: Record<string, unknown>;
+
+  @IsBoolean()
+  isActive!: boolean;
+}
+
+export class SetBranchProductListingDto {
+  @IsBoolean()
+  isActive!: boolean;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
+  @Max(999999.99)
+  unitPrice!: number;
+
+  @IsBoolean()
+  exchangeRequired!: boolean;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(999999.99)
+  emptyCylinderDiscount!: number;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 500)
+  exchangeNotes?: string;
+}
+
+export class CreateComplianceRequirementDto {
+  @IsString()
+  @Matches(/^[a-z][a-z0-9_]{1,79}$/)
+  code!: string;
+
+  @IsString()
+  @Length(2, 160)
+  displayName!: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 1000)
+  description?: string;
+
+  @IsBoolean()
+  isRequired!: boolean;
+}
+
+export class UpdateComplianceRequirementDto {
+  @IsString()
+  @Length(2, 160)
+  displayName!: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 1000)
+  description?: string;
+
+  @IsBoolean()
+  isRequired!: boolean;
+
   @IsBoolean()
   isActive!: boolean;
 }

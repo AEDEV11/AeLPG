@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DashboardLayout, EmptyState } from "@aelpg/ui";
 import { AuthenticatedApiError, fetchAuthenticatedApi } from "@/lib/api";
 import { reviewSupplierApplication } from "../actions";
+import { NotificationCenter } from "../../notifications/notification-center";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,9 @@ function Navigation() {
       <li>
         <Link href="/admin/catalog">Product catalog</Link>
       </li>
+      <li>
+        <Link href="/admin/compliance">Compliance requirements</Link>
+      </li>
     </ul>
   );
 }
@@ -38,7 +42,12 @@ export default async function AdminSupplierQueuePage() {
   } catch (error) {
     if (!(error instanceof AuthenticatedApiError) || error.statusCode !== 403) throw error;
     return (
-      <DashboardLayout title="Supplier review" navigation={<Navigation />} theme="admin">
+      <DashboardLayout
+        title="Supplier review"
+        navigation={<Navigation />}
+        actions={<NotificationCenter />}
+        theme="admin"
+      >
         <section className="operations-card" role="alert" aria-labelledby="admin-access-heading">
           <h2 id="admin-access-heading">Administrator access required</h2>
           <p>
@@ -51,7 +60,12 @@ export default async function AdminSupplierQueuePage() {
   }
 
   return (
-    <DashboardLayout title="Supplier review" navigation={<Navigation />} theme="admin">
+    <DashboardLayout
+      title="Supplier review"
+      navigation={<Navigation />}
+      actions={<NotificationCenter />}
+      theme="admin"
+    >
       <div className="operations-page">
         <section className="operations-card" aria-labelledby="queue-heading">
           <p className="eyebrow">AELPG-004</p>

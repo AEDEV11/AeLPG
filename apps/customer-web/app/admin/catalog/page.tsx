@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DashboardLayout } from "@aelpg/ui";
 import { AuthenticatedApiError, fetchAuthenticatedApi } from "@/lib/api";
 import { createCatalogProduct } from "../actions";
+import { NotificationCenter } from "../../notifications/notification-center";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,12 @@ export default async function AdminCatalogPage() {
   } catch (error) {
     if (!(error instanceof AuthenticatedApiError) || error.statusCode !== 403) throw error;
     return (
-      <DashboardLayout title="Product catalog" navigation={<Navigation />} theme="admin">
+      <DashboardLayout
+        title="Product catalog"
+        navigation={<Navigation />}
+        actions={<NotificationCenter />}
+        theme="admin"
+      >
         <section className="operations-card" role="alert" aria-labelledby="catalog-access-heading">
           <h2 id="catalog-access-heading">Catalog access unavailable</h2>
           <p>Sign in with an active platform account, catalog permission, and verified MFA.</p>
@@ -46,7 +52,12 @@ export default async function AdminCatalogPage() {
   }
 
   return (
-    <DashboardLayout title="Product catalog" navigation={<Navigation />} theme="admin">
+    <DashboardLayout
+      title="Product catalog"
+      navigation={<Navigation />}
+      actions={<NotificationCenter />}
+      theme="admin"
+    >
       <div className="operations-page">
         <section className="operations-card" aria-labelledby="catalog-list-heading">
           <p className="eyebrow">Shared product master</p>

@@ -1,78 +1,100 @@
 # Known Issues and Open Questions
 
-## Implementation limitations
+## Phase 3 blockers and limitations
 
-- Auth identities and AeLPG profiles are stored in separate databases. The first verified API
-  request creates/activates the profile; deleting a provider user does not yet cascade to AeLPG.
-  Add a trusted provider event or a controlled reconciliation process before production.
-- The custom PostgreSQL identity setting is established by trusted API code after token verification.
-  A compromised API process can impersonate an identity at the database connection layer; the RLS
-  boundary protects against query mistakes, not a compromised application host.
-- Rate limits are in-memory per API process and reset on restart. Production multi-instance
-  deployments need a shared limiter or trusted edge enforcement.
-- Supplier onboarding, compliance metadata, branch management, and catalog APIs are being introduced
-  in AELPG-004. No customer purchase or live sales flow is available.
-- The AELPG-004 additive migration has not been applied or exercised. The configured database target
-  was not confirmed as loopback-only, so migration commands were withheld; use the isolated local
-  Supabase/Postgres development stack for migration review.
-- Private supplier document storage and upload are not configured. Current compliance records store
-  metadata only. A metadata review state does not establish regulatory compliance.
-- Supabase's local email catcher is not a production email service. Real email deliverability,
-  sender authentication, and provider settings remain unconfigured.
-- API unexpected exceptions are returned generically by Nest, while internal server logging and
-  production log redaction/retention are not configured.
+- The local ClamAV 1.5.5 scanner is now pinned, loopback-only, health checked and verified with clean
+  PDF/JPEG/PNG fixtures, EICAR detection, and a full real scanner-backed Auth/Storage integration.
+  Unavailable, failed, infected and timed-out scans remain quarantined. Production scanner
+  deployment, signature monitoring, retention, alerting and incident response remain required.
+- Authenticated fictional Partner dashboard was visually inspected. A fresh local Admin browser
+  sign-in reached the protected Admin route and displayed the expected `Administrator access
+required` gate for a user without a platform role. No privileged Admin dashboard state was
+  captured, and browser MFA enrollment was not completed. A later stale browser session, after its
+  local test identity was revoked, redirected repeatedly; this does not establish a fresh-login
+  failure. The Phase 3 responsive/accessibility sweep was not completed. No axe-core scanner,
+  screen-reader verification or 200%/400% zoom results are available.
+- Local SMTP catcher delivery is implemented and verified. Supabase Inbucket web UI is mapped on
+  loopback port 54424, but its configured SMTP host port 54425 is not mapped in the running
+  container. The integration runner safely reached internal port 1025 on the AeLPG Docker network;
+  the full local delivery test passed. The stack was not restarted because that would interrupt
+  running Auth/Storage sessions and the integration path works. Direct host SMTP remains unavailable.
+  Local provider acceptance is not inbox delivery. Production email remains disabled; Resend is only
+  a candidate.
+- An early `pnpm dev` launch showed Turbo strict environment filtering could drop an explicit local
+  database override. One read-only `/auth/me` request reached the hosted `DATABASE_URL` from ignored
+  `.env` and failed because that schema lacked the profile table. The process was stopped; no
+  migration or write was issued to the hosted target. Local startup now rejects non-loopback or
+  non-`aelpg_app` runtime targets before launching Turbo, and the API-only Turbo task declares
+  `DATABASE_URL` so the validated override reaches the API. Accepted and rejected URL shapes were
+  checked locally.
+- PostgreSQL logs contain two `statement_timeout` cancellations in the reviewed 96-hour window
+  (2026-11-30 05:02 UTC and 06:49 UTC). One previously surfaced to the integration run during
+  supplier membership revocation; the other event cannot be attributed because statement/duration
+  logging is disabled. The `aelpg_app` role and API pool both enforce 1,500 ms. Three subsequent full
+  integrations succeeded with branch/supplier revocation latencies of 55.56/52.28 ms,
+  42.71/36.14 ms, and 59.33/91.21 ms. The cause remains unconfirmed; no timeout change or mutation
+  retry is justified. Separately, one Prisma CLI provisioning run produced a transient Node/WASM
+  `memory access out of bounds` failure; subsequent runs passed, and the cause remains unknown.
+  See `DATABASE_PERFORMANCE.md` and monitor correlated query, pool and connection diagnostics.
+- Auth identities and AeLPG profiles live in separate databases. Verified API access provisions the
+  profile; no cross-database foreign key or provider deletion webhook exists. Use a trusted provider
+  event or controlled reconciliation before production.
+- Transaction-local `aelpg.user_id` is trusted only after API provider-claim verification. A
+  compromised API process could set the context; database RLS protects against missing tenant filters
+  and application query mistakes, not a compromised API host.
+- API rate limiting is process-local and resets on restart. Multi-instance deployments need a shared
+  limiter or trusted edge enforcement.
+- Local private Storage is configured and tested only on local Supabase. The read-only
+  `storage:local:reconcile` command found zero orphan/missing objects after integration cleanup.
+  Automated repair, production Storage access, retention, deletion, backup/restore, monitoring and
+  credential rotation are not configured.
+- No production Auth project, production email, hosted database, deployment, backups, monitoring,
+  incident response or live supplier approval exists. Software controls do not establish regulatory
+  compliance.
+
+## Phase 3 state
+
+- Supplier onboarding/review, compliance workflow, branches, hours, service areas, product catalog,
+  PHP pricing/history, staff invitations/memberships and notifications have local implementation and
+  automated regression coverage. Eighteen additive migrations are applied to local `aelpg` Postgres;
+  hosted databases were not migrated.
+- AELPG-004 remains `IN_PROGRESS` until authenticated Admin/MFA browser verification, the Partner
+  role/browser matrix, and authenticated responsive/accessibility checks are complete. Local
+  scanner-backed testing passed. The local development database routing incident has a fail-closed
+  startup guard. See `PHASE_03_ACCEPTANCE_REPORT.md`.
+- No checkout, ordering, payments, transactional inventory, dispatch, GPS tracking, production
+  deployment or live LPG operations are enabled.
 
 ## External and project blockers
 
-- No production Supabase project, production credentials, payment/email provider, deployment target,
-  backups, monitoring, or alerting are configured.
-- No legal or regulatory review has been completed. Software controls do not establish compliance.
-- A private vulnerability-reporting contact and response SLA have not been configured.
-- The earlier Phase 2 master prompt is not available in this checkout and was not reconstructed. The
-  exact Phase 3 prompt supplied for AELPG-004 is preserved in
-  `docs/prompts/PHASE_03_SUPPLIER_MANAGEMENT.md`.
-- There is no configured Git remote or commit; hosted CI and hosted secret scanning have not run.
+- No legal, privacy, or regulatory review has been completed. Supplier eligibility is an application
+  control, not a compliance certification.
+- Commercial-use licensing and trademark clearance for the owner-approved working logo remain
+  unverified. The asset collection contains generated illustrations, not real suppliers, staff or
+  compliance evidence.
+- No private vulnerability-reporting contact or response SLA is configured.
+- The earlier Phase 2 master prompt is unavailable and was not reconstructed. The original saved
+  Phase 3 prompt and AELPG-004 completion acceptance report are preserved under `docs/`.
+- Baseline commit: `984aab0fb29aadfcd69e155f2cd075626fbab825`. No remote is configured and no
+  AELPG-004 commit/push or hosted CI run exists. Gitleaks 8.30.1 from its official GHCR image scanned
+  the changed tracked and nonignored untracked files with no leaks. The scan intentionally excluded
+  ignored local `.env` files and did not rescan every unchanged repository file.
 
 ## Local environment notes
 
-- The existing AeLPG application Postgres/PostGIS remains on `127.0.0.1:5432`.
-- AeLPG local Supabase Auth uses loopback ports 54420–54429 to avoid the unrelated default-port
-  Supabase stack already running on this workstation.
-- Local provider keys are generated into ignored, mode-0600 environment files. Never copy them into
-  tracked files or production settings.
+- AeLPG Postgres/PostGIS is the local container at `127.0.0.1:5432`, database `aelpg`. Runtime
+  integration tests use `aelpg_app` with RLS and without superuser or `BYPASSRLS`.
+- AeLPG Supabase Auth/Storage uses loopback ports 54420–54429, separate from application Postgres and
+  the unrelated Supabase stack on default ports.
+- Local keys are generated into ignored environment files; never copy them into tracked files or
+  production settings.
 
-## AELPG-003A brand and asset review
+## AELPG-003A brand and asset follow-ups
 
-- Logo concept 01 is approved as the working identity for continued development. This does not make
-  it an officially cleared mark or confirm trademark status.
-- ElevenCreative output rights depend on the account plan and applicable terms. The connected usage
-  response reported an active `starter` tier but did not attest to commercial-use rights for these
-  generations. Commercial release remains unapproved pending owner verification.
-- The 4×4 LPG line icons are transparent PNGs. They were not converted to 24×24 SVGs because a
-  faithful Lucide-like line trace could not be established from the raster sheet.
-- The empty-state sheet has no matching out-of-stock illustration. The cell in that position shows
-  stocked LPG cylinders and is cataloged as `inventory-stock.webp`; the out-of-stock target remains
-  missing.
-- Supplier, customer, delivery, and marketing scenes are generated illustrations, not records of
-  actual AeLPG partners, employees, certifications, endorsements, or compliant operating practices.
-- Vector logos are path-only VTracer derivatives of raster generation output. They preserve the
-  inspected geometry at web display sizes, but the generated type treatment may need review for
-  print use.
-- No public website origin is configured. Set `NEXT_PUBLIC_SITE_URL` to the real site origin before
-  deployment so Open Graph metadata resolves to public absolute URLs; the local build origin is not a
-  production domain.
-
-## AELPG-003A audit follow-ups
-
-- The authenticated account dashboard, profile settings, and security settings redirect to sign-in in the audit browser. Their source and route guards were reviewed, but their signed-in visual states still need a controlled test session before release review.
-- No axe-core package or equivalent automated WCAG scanner is installed. Browser DOM checks and keyboard review found no missing labels/names/alt text or undersized controls after the fixes, but screen-reader testing and 200%/400% zoom checks remain manual work. Do not claim WCAG 2.2 AA certification from this audit.
-- The workspace has no persisted prior execution log or signed download URL. Expiration of a temporary signed asset URL that may have appeared in earlier execution output could not be independently confirmed from this checkout. The manifest stores no such URL.
-- Commercial-use licensing remains unverified until the owner checks the applicable ElevenCreative
-  plan and terms; this is a public-launch requirement.
-- The out-of-stock illustration is still missing. The matching source panel depicts a stocked shelf;
-  keep `inventory-stock.webp` labeled accurately. This is a nonblocking backlog item.
-- Favicon geometry and contrast at 16px and against dark browser chrome need refinement; this is a
-  nonblocking backlog item.
-- Signed-in visual review, screen-reader testing, and 200%/400% zoom checks remain incomplete. These
-  are nonblocking for Phase 3 and must be completed before accessibility release review.
-- The narrow mobile screenshot surface did not consistently preserve the emulated CSS viewport. The nine-size responsive results are based on measured DOM geometry; screenshot pixel dimensions should not be treated as viewport measurements.
+- Logo concept 01 is approved for continued development only; trademark status and commercial rights
+  are not cleared. Confirm the applicable ElevenCreative terms before public release.
+- The out-of-stock illustration remains omitted because the inspected panel depicts stocked LPG
+  cylinders. Keep `inventory-stock.webp` labeled accurately.
+- Refine favicon geometry/contrast at 16px and against dark browser chrome before public release.
+- Earlier customer/auth browser checks do not substitute for the missing Phase 3 privileged Admin
+  dashboard, full viewport, screen-reader and zoom review.

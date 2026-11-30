@@ -51,7 +51,7 @@ const started = spawnSync(
     "--network-id",
     networkName,
     "--exclude",
-    "storage-api,realtime,imgproxy,studio,edge-runtime,logflare,vector,supavisor",
+    "realtime,imgproxy,studio,edge-runtime,logflare,vector,supavisor",
   ],
   {
     encoding: "utf8",

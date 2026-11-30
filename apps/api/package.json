@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand",
     "test:integration": "node scripts/run-auth-integration.mjs",
+    "verify:scanner": "node scripts/verify-clamav-local.mjs",
+    "configure:local-storage": "node scripts/configure-local-storage.mjs",
     "bootstrap:super-admin": "node scripts/bootstrap-super-admin.mjs"
   },
   "dependencies": {

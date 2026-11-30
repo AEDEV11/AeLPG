@@ -70,8 +70,9 @@ try {
       [...users, ...users.map((id) => `${id}@tenant-test.invalid`)],
     );
     await direct.query(
-      `INSERT INTO suppliers (id,name,status,created_at,updated_at)
-       VALUES ($1,'Tenant isolation A','ACTIVE',now(),now()),($2,'Tenant isolation B','ACTIVE',now(),now())`,
+      `INSERT INTO suppliers (id,name,status,application_status,created_at,updated_at)
+       VALUES ($1,'Tenant isolation A','ACTIVE','APPROVED',now(),now()),
+              ($2,'Tenant isolation B','ACTIVE','APPROVED',now(),now())`,
       [supplierA, supplierB],
     );
     await direct.query(

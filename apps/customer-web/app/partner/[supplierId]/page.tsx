@@ -3,14 +3,21 @@ import { notFound } from "next/navigation";
 import { DashboardLayout, StatusIndicator } from "@aelpg/ui";
 import { AuthenticatedApiError, fetchAuthenticatedApi } from "@/lib/api";
 import { statusTone } from "../../dashboard/status";
+import { StaffManagementPanel } from "./staff-management";
+import { NotificationCenter } from "../../notifications/notification-center";
 import {
   createBranch,
   createComplianceRecord,
+  setBranchOperatingHours,
+  setBranchProductListing,
+  setBranchScheduleOverride,
+  setBranchServiceArea,
   setSupplierProduct,
   submitSupplierApplication,
   updateBranch,
   updateComplianceRecord,
   updateSupplierApplication,
+  uploadComplianceDocument,
 } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +55,16 @@ type ComplianceRecord = {
   status: string;
   reviewNote: string | null;
 };
+type ComplianceDocument = {
+  id: string;
+  complianceRecordId: string;
+  contentType: string;
+  sizeBytes: string | number;
+  status: string;
+  scanStatus: string;
+  scannedAt: string | null;
+  reviewNote: string | null;
+};
 type CatalogProduct = {
   id: string;
   sku: string;
@@ -56,6 +73,49 @@ type CatalogProduct = {
   capacityKg: string | number;
   isActive?: boolean;
 };
+type BranchOperation = {
+  branchId: string;
+  hours: {
+    dayOfWeek: number;
+    opensAt: string | null;
+    closesAt: string | null;
+    isClosed: boolean;
+  }[];
+  scheduleOverrides: {
+    id: string;
+    date: string;
+    opensAt: string | null;
+    closesAt: string | null;
+    isClosed: boolean;
+    reason: string;
+  }[];
+  serviceAreas: { id: string; name: string; geojson: Record<string, unknown>; isActive: boolean }[];
+  products: {
+    productId: string;
+    sku: string;
+    brand: string;
+    displayName: string;
+    capacityKg: string | number;
+    isActive: boolean;
+    unitPrice: string;
+    exchangeRequired: boolean;
+    emptyCylinderDiscount: string;
+    exchangeNotes: string | null;
+    priceHistory: {
+      previousPrice: string | null;
+      newPrice: string;
+      currency: string;
+      createdAt: string;
+    }[];
+  }[];
+};
+type ComplianceRequirement = { id: string; code: string; displayName: string; isRequired: boolean };
+type OperationalEligibility = {
+  operationallyEligible: boolean;
+  missingRequirements: { code: string; displayName: string }[];
+};
+
+const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 function Navigation({ supplierId }: { supplierId: string }) {
   return (
@@ -82,15 +142,365 @@ function Navigation({ supplierId }: { supplierId: string }) {
   );
 }
 
+function BranchOperationsPanel({
+  supplierId,
+  branchId,
+  operation,
+  products,
+}: {
+  supplierId: string;
+  branchId: string;
+  operation: BranchOperation | undefined;
+  products: CatalogProduct[];
+}) {
+  const hoursByDay = new Map((operation?.hours ?? []).map((hours) => [hours.dayOfWeek, hours]));
+  const listedProductIds = new Set((operation?.products ?? []).map((listing) => listing.productId));
+  const eligibleProducts = products.filter(
+    (product) => product.isActive && !listedProductIds.has(product.id),
+  );
+
+  return (
+    <div className="operations-branch-settings">
+      <form action={setBranchOperatingHours} className="operations-form operations-form-grid">
+        <input type="hidden" name="supplierId" value={supplierId} />
+        <input type="hidden" name="branchId" value={branchId} />
+        <fieldset className="operations-form-grid operations-form-wide">
+          <legend>Weekly operating hours</legend>
+          <p className="operations-copy">
+            Use the branch’s local time. Closed days do not need opening or closing times.
+          </p>
+          {weekdays.map((weekday, dayOfWeek) => {
+            const saved = hoursByDay.get(dayOfWeek);
+            return (
+              <div className="operations-hours-row" key={weekday}>
+                <strong>{weekday}</strong>
+                <label className="operations-checkbox">
+                  <input
+                    type="checkbox"
+                    name={`closed_${dayOfWeek}`}
+                    defaultChecked={saved?.isClosed ?? false}
+                  />
+                  Closed
+                </label>
+                <label>
+                  Opens
+                  <input
+                    type="time"
+                    name={`opensAt_${dayOfWeek}`}
+                    defaultValue={saved?.opensAt ?? ""}
+                    required={!saved?.isClosed}
+                  />
+                </label>
+                <label>
+                  Closes
+                  <input
+                    type="time"
+                    name={`closesAt_${dayOfWeek}`}
+                    defaultValue={saved?.closesAt ?? ""}
+                    required={!saved?.isClosed}
+                  />
+                </label>
+              </div>
+            );
+          })}
+          <button className="button button-secondary" type="submit">
+            Save weekly hours
+          </button>
+        </fieldset>
+      </form>
+
+      <section aria-labelledby={`overrides-${branchId}`}>
+        <h4 id={`overrides-${branchId}`}>Date-specific schedule changes</h4>
+        {operation?.scheduleOverrides.length ? (
+          <ul className="operations-document-list">
+            {operation.scheduleOverrides.map((override) => (
+              <li key={override.id}>
+                <strong>{override.date}</strong>
+                <span>
+                  {override.isClosed ? "Closed" : `${override.opensAt}–${override.closesAt}`}
+                </span>
+                <span>{override.reason}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="operations-copy">No upcoming schedule overrides.</p>
+        )}
+        <form action={setBranchScheduleOverride} className="operations-form operations-form-grid">
+          <input type="hidden" name="supplierId" value={supplierId} />
+          <input type="hidden" name="branchId" value={branchId} />
+          <label>
+            Date
+            <input type="date" name="date" required />
+          </label>
+          <label className="operations-checkbox">
+            <input type="checkbox" name="isClosed" /> Closed all day
+          </label>
+          <label>
+            Opens
+            <input type="time" name="opensAt" defaultValue="09:00" />
+          </label>
+          <label>
+            Closes
+            <input type="time" name="closesAt" defaultValue="17:00" />
+          </label>
+          <label className="operations-form-wide">
+            Reason
+            <input name="reason" maxLength={500} minLength={3} required />
+          </label>
+          <button className="button button-secondary" type="submit">
+            Save schedule override
+          </button>
+        </form>
+      </section>
+
+      <section aria-labelledby={`areas-${branchId}`}>
+        <h4 id={`areas-${branchId}`}>PostGIS delivery service areas</h4>
+        {operation?.serviceAreas.length ? (
+          <ul className="operations-document-list">
+            {operation.serviceAreas.map((area) => (
+              <li key={area.id} className="operations-review-item">
+                <div>
+                  <strong>{area.name}</strong>
+                  <StatusIndicator tone={area.isActive ? "success" : "neutral"}>
+                    {area.isActive ? "Active" : "Inactive"}
+                  </StatusIndicator>
+                </div>
+                <form action={setBranchServiceArea} className="operations-form">
+                  <input type="hidden" name="supplierId" value={supplierId} />
+                  <input type="hidden" name="branchId" value={branchId} />
+                  <label>
+                    Area name
+                    <input name="name" maxLength={120} defaultValue={area.name} required />
+                  </label>
+                  <label className="operations-checkbox">
+                    <input type="checkbox" name="isActive" defaultChecked={area.isActive} /> Active
+                  </label>
+                  <label>
+                    GeoJSON Polygon or MultiPolygon
+                    <textarea
+                      name="geojson"
+                      rows={4}
+                      maxLength={30000}
+                      defaultValue={JSON.stringify(area.geojson)}
+                      required
+                    />
+                  </label>
+                  <button className="button button-secondary" type="submit">
+                    Save area
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="operations-copy">No service areas recorded.</p>
+        )}
+        <p className="operations-copy">
+          Use GeoJSON coordinates in longitude, latitude order. The API validates geometry and the
+          supported Philippines bounds.
+        </p>
+        <form action={setBranchServiceArea} className="operations-form operations-form-grid">
+          <input type="hidden" name="supplierId" value={supplierId} />
+          <input type="hidden" name="branchId" value={branchId} />
+          <label>
+            Area name
+            <input name="name" maxLength={120} required />
+          </label>
+          <label className="operations-checkbox">
+            <input type="checkbox" name="isActive" defaultChecked /> Active
+          </label>
+          <label className="operations-form-wide">
+            GeoJSON Polygon or MultiPolygon
+            <textarea name="geojson" rows={5} maxLength={30000} required />
+          </label>
+          <button className="button button-secondary" type="submit">
+            Save service area
+          </button>
+        </form>
+      </section>
+
+      <section aria-labelledby={`branch-catalog-${branchId}`}>
+        <h4 id={`branch-catalog-${branchId}`}>Branch listings and pricing</h4>
+        {operation?.products.length ? (
+          <ul className="operations-list">
+            {operation.products.map((listing) => (
+              <li className="operations-list-item" key={listing.productId}>
+                <div>
+                  <h5>
+                    {listing.brand} {listing.displayName}
+                  </h5>
+                  <p>
+                    {listing.sku} · {listing.capacityKg} kg · PHP {listing.unitPrice}
+                  </p>
+                </div>
+                <form
+                  action={setBranchProductListing}
+                  className="operations-form operations-form-grid"
+                >
+                  <input type="hidden" name="supplierId" value={supplierId} />
+                  <input type="hidden" name="branchId" value={branchId} />
+                  <input type="hidden" name="productId" value={listing.productId} />
+                  <label className="operations-checkbox">
+                    <input type="checkbox" name="isActive" defaultChecked={listing.isActive} />{" "}
+                    Listed at this branch
+                  </label>
+                  <label>
+                    Unit price (PHP)
+                    <input
+                      type="number"
+                      name="unitPrice"
+                      min="0.01"
+                      max="999999.99"
+                      step="0.01"
+                      defaultValue={listing.unitPrice}
+                      required
+                    />
+                  </label>
+                  <label className="operations-checkbox">
+                    <input
+                      type="checkbox"
+                      name="exchangeRequired"
+                      defaultChecked={listing.exchangeRequired}
+                    />{" "}
+                    Empty-cylinder exchange required
+                  </label>
+                  <label>
+                    Empty-cylinder exchange discount (PHP)
+                    <input
+                      type="number"
+                      name="emptyCylinderDiscount"
+                      min="0"
+                      max="999999.99"
+                      step="0.01"
+                      defaultValue={listing.emptyCylinderDiscount}
+                      required
+                    />
+                  </label>
+                  <label className="operations-form-wide">
+                    Exchange policy notes
+                    <input
+                      name="exchangeNotes"
+                      maxLength={500}
+                      defaultValue={listing.exchangeNotes ?? ""}
+                    />
+                  </label>
+                  <button className="button button-secondary" type="submit">
+                    Save branch listing
+                  </button>
+                </form>
+                {listing.priceHistory.length > 0 && (
+                  <details>
+                    <summary>Immutable price history</summary>
+                    <ul className="operations-document-list">
+                      {listing.priceHistory.map((entry, index) => (
+                        <li key={`${entry.createdAt}-${index}`}>
+                          <span>{entry.createdAt.slice(0, 10)}</span>
+                          <span>
+                            {entry.previousPrice
+                              ? `PHP ${entry.previousPrice} → `
+                              : "Initial price · "}
+                            PHP {entry.newPrice}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="operations-copy">No products are listed at this branch.</p>
+        )}
+        {eligibleProducts.length ? (
+          <form action={setBranchProductListing} className="operations-form operations-form-grid">
+            <input type="hidden" name="supplierId" value={supplierId} />
+            <input type="hidden" name="branchId" value={branchId} />
+            <label>
+              Supplier product
+              <select name="productId" required defaultValue="">
+                <option value="" disabled>
+                  Select a product
+                </option>
+                {eligibleProducts.map((product) => (
+                  <option key={product.id} value={product.id}>
+                    {product.brand} {product.displayName} · {product.capacityKg} kg
+                  </option>
+                ))}
+              </select>
+            </label>
+            <input type="hidden" name="isActive" value="on" />
+            <label>
+              Unit price (PHP)
+              <input
+                type="number"
+                name="unitPrice"
+                min="0.01"
+                max="999999.99"
+                step="0.01"
+                required
+              />
+            </label>
+            <label className="operations-checkbox">
+              <input type="checkbox" name="exchangeRequired" /> Empty-cylinder exchange required
+            </label>
+            <label>
+              Empty-cylinder exchange discount (PHP)
+              <input
+                type="number"
+                name="emptyCylinderDiscount"
+                min="0"
+                max="999999.99"
+                step="0.01"
+                defaultValue="0"
+                required
+              />
+            </label>
+            <label className="operations-form-wide">
+              Exchange policy notes
+              <input name="exchangeNotes" maxLength={500} />
+            </label>
+            <button className="button button-secondary" type="submit">
+              Add branch listing
+            </button>
+          </form>
+        ) : (
+          <p className="operations-copy">
+            Add a product to the supplier catalog before listing it at a branch.
+          </p>
+        )}
+        <p className="operations-notice" role="note">
+          Branch prices and exchange rules are administrative catalog data. Checkout, inventory
+          reservation, and LPG sales are not active.
+        </p>
+      </section>
+    </div>
+  );
+}
+
 export default async function PartnerSupplierPage({ params }: RouteProps) {
   const { supplierId } = await params;
-  let data: [Application, Branch[], ComplianceRecord[], CatalogProduct[], CatalogProduct[]];
+  let data: [
+    Application,
+    Branch[],
+    BranchOperation[],
+    ComplianceRecord[],
+    CatalogProduct[],
+    CatalogProduct[],
+    ComplianceDocument[],
+    ComplianceRequirement[],
+    OperationalEligibility,
+  ];
   try {
     data = (await Promise.all([
       fetchAuthenticatedApi<Application>(
         `/suppliers/${encodeURIComponent(supplierId)}/application`,
       ),
       fetchAuthenticatedApi<Branch[]>(`/suppliers/${encodeURIComponent(supplierId)}/branches`),
+      fetchAuthenticatedApi<BranchOperation[]>(
+        `/suppliers/${encodeURIComponent(supplierId)}/branch-operations`,
+      ),
       fetchAuthenticatedApi<ComplianceRecord[]>(
         `/suppliers/${encodeURIComponent(supplierId)}/compliance-records`,
       ),
@@ -98,7 +508,26 @@ export default async function PartnerSupplierPage({ params }: RouteProps) {
         `/suppliers/${encodeURIComponent(supplierId)}/catalog`,
       ),
       fetchAuthenticatedApi<CatalogProduct[]>("/catalog/products"),
-    ])) as [Application, Branch[], ComplianceRecord[], CatalogProduct[], CatalogProduct[]];
+      fetchAuthenticatedApi<ComplianceDocument[]>(
+        `/suppliers/${encodeURIComponent(supplierId)}/compliance-documents`,
+      ),
+      fetchAuthenticatedApi<ComplianceRequirement[]>(
+        `/suppliers/${encodeURIComponent(supplierId)}/compliance-requirements`,
+      ),
+      fetchAuthenticatedApi<OperationalEligibility>(
+        `/suppliers/${encodeURIComponent(supplierId)}/eligibility`,
+      ),
+    ])) as [
+      Application,
+      Branch[],
+      BranchOperation[],
+      ComplianceRecord[],
+      CatalogProduct[],
+      CatalogProduct[],
+      ComplianceDocument[],
+      ComplianceRequirement[],
+      OperationalEligibility,
+    ];
   } catch (error) {
     if (error instanceof AuthenticatedApiError && error.statusCode === 404) notFound();
     if (!(error instanceof AuthenticatedApiError) || error.statusCode !== 403) throw error;
@@ -116,7 +545,17 @@ export default async function PartnerSupplierPage({ params }: RouteProps) {
     );
   }
 
-  const [application, branches, complianceRecords, supplierCatalog, products] = data;
+  const [
+    application,
+    branches,
+    branchOperations,
+    complianceRecords,
+    supplierCatalog,
+    products,
+    complianceDocuments,
+    complianceRequirements,
+    operationalEligibility,
+  ] = data;
   if (!application) {
     notFound();
   }
@@ -124,11 +563,15 @@ export default async function PartnerSupplierPage({ params }: RouteProps) {
   const selected = new Map(
     supplierCatalog.map((product) => [product.id, product.isActive === true]),
   );
+  const branchOperationById = new Map(
+    branchOperations.map((operation) => [operation.branchId, operation]),
+  );
 
   return (
     <DashboardLayout
       title={application.name}
       navigation={<Navigation supplierId={supplierId} />}
+      actions={<NotificationCenter />}
       theme="partner"
     >
       <div className="operations-page">
@@ -246,6 +689,12 @@ export default async function PartnerSupplierPage({ params }: RouteProps) {
                   <StatusIndicator tone={statusTone(branch.status)}>
                     {branch.status}
                   </StatusIndicator>
+                  <Link
+                    className="button button-secondary"
+                    href={`/partner/${encodeURIComponent(supplierId)}/branches/${encodeURIComponent(branch.id)}/staff`}
+                  >
+                    Branch personnel
+                  </Link>
                   <form action={updateBranch} className="operations-form operations-form-grid">
                     <input type="hidden" name="supplierId" value={supplierId} />
                     <input type="hidden" name="branchId" value={branch.id} />
@@ -319,6 +768,12 @@ export default async function PartnerSupplierPage({ params }: RouteProps) {
                       </button>
                     </fieldset>
                   </form>
+                  <BranchOperationsPanel
+                    supplierId={supplierId}
+                    branchId={branch.id}
+                    operation={branchOperationById.get(branch.id)}
+                    products={supplierCatalog}
+                  />
                 </li>
               ))}
             </ul>
@@ -362,13 +817,59 @@ export default async function PartnerSupplierPage({ params }: RouteProps) {
           </form>
         </section>
 
+        <StaffManagementPanel supplierId={supplierId} />
+
+        <section className="operations-card" aria-labelledby="eligibility-heading">
+          <p className="eyebrow">Required evidence</p>
+          <h2 id="eligibility-heading">Operational eligibility check</h2>
+          <StatusIndicator
+            tone={operationalEligibility.operationallyEligible ? "success" : "warning"}
+          >
+            {operationalEligibility.operationallyEligible
+              ? "Configured requirements present"
+              : "Evidence still required"}
+          </StatusIndicator>
+          <p className="operations-copy">
+            This software check reports configured evidence and expiry metadata. It is not a legal
+            or regulatory determination and does not enable sales.
+          </p>
+          {operationalEligibility.missingRequirements.length ? (
+            <ul className="operations-list">
+              {operationalEligibility.missingRequirements.map((requirement) => (
+                <li className="operations-list-item" key={requirement.code}>
+                  <span>{requirement.displayName}</span>
+                  <span>{requirement.code}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="operations-copy">
+              No active required evidence is currently missing or expired.
+            </p>
+          )}
+          {complianceRequirements.length > 0 && (
+            <p className="operations-copy">
+              Active platform requirements:{" "}
+              {complianceRequirements.map((requirement) => requirement.displayName).join(", ")}
+            </p>
+          )}
+        </section>
+
         <section className="operations-card" id="compliance" aria-labelledby="compliance-heading">
           <p className="eyebrow">Review records</p>
           <h2 id="compliance-heading">Compliance metadata</h2>
           <p className="operations-notice" role="note">
-            This form stores record details only. Private document upload and storage are not
-            enabled; do not enter file URLs or place supplier documents in this repository.
+            Upload a PDF, JPEG, or PNG up to 4 MiB for each record. Files are private and available
+            only through authorized AeLPG accounts. A document review does not establish legal or
+            regulatory compliance.
           </p>
+          <datalist id="compliance-requirement-codes">
+            {complianceRequirements.map((requirement) => (
+              <option key={requirement.id} value={requirement.code}>
+                {requirement.displayName}
+              </option>
+            ))}
+          </datalist>
           {complianceRecords.length ? (
             <ul className="operations-list">
               {complianceRecords.map((record) => (
@@ -385,6 +886,56 @@ export default async function PartnerSupplierPage({ params }: RouteProps) {
                   <StatusIndicator tone={statusTone(record.status)}>
                     {record.status.replaceAll("_", " ")}
                   </StatusIndicator>
+                  {complianceDocuments.some(
+                    (document) => document.complianceRecordId === record.id,
+                  ) && (
+                    <div>
+                      <h4>Private documents</h4>
+                      <ul className="operations-document-list">
+                        {complianceDocuments
+                          .filter((document) => document.complianceRecordId === record.id)
+                          .map((document) => (
+                            <li key={document.id}>
+                              <StatusIndicator tone={statusTone(document.status)}>
+                                {document.status.replaceAll("_", " ")}
+                              </StatusIndicator>
+                              <span>
+                                {document.contentType} ·{" "}
+                                {Math.ceil(Number(document.sizeBytes) / 1024)} KB
+                              </span>
+                              {document.reviewNote && <span>{document.reviewNote}</span>}
+                              <Link
+                                href={`/partner/${encodeURIComponent(supplierId)}/compliance-records/${encodeURIComponent(record.id)}/documents/${encodeURIComponent(document.id)}/content`}
+                              >
+                                Download document
+                              </Link>
+                            </li>
+                          ))}
+                      </ul>
+                    </div>
+                  )}
+                  {["PENDING", "NEEDS_CHANGES"].includes(record.status) && (
+                    <form
+                      action={uploadComplianceDocument}
+                      className="operations-form operations-form-grid"
+                      encType="multipart/form-data"
+                    >
+                      <input type="hidden" name="supplierId" value={supplierId} />
+                      <input type="hidden" name="recordId" value={record.id} />
+                      <label>
+                        Compliance document (PDF, JPEG, or PNG, up to 4 MiB)
+                        <input
+                          name="file"
+                          type="file"
+                          accept="application/pdf,image/jpeg,image/png"
+                          required
+                        />
+                      </label>
+                      <button className="button button-secondary" type="submit">
+                        Upload private document
+                      </button>
+                    </form>
+                  )}
                   {["PENDING", "NEEDS_CHANGES"].includes(record.status) && (
                     <form
                       action={updateComplianceRecord}
@@ -396,6 +947,7 @@ export default async function PartnerSupplierPage({ params }: RouteProps) {
                         Category
                         <input
                           name="category"
+                          list="compliance-requirement-codes"
                           defaultValue={record.category}
                           maxLength={80}
                           required
@@ -450,7 +1002,7 @@ export default async function PartnerSupplierPage({ params }: RouteProps) {
             <h3 className="operations-form-wide">Add record details</h3>
             <label>
               Category
-              <input name="category" maxLength={80} required />
+              <input name="category" list="compliance-requirement-codes" maxLength={80} required />
             </label>
             <label>
               Record name

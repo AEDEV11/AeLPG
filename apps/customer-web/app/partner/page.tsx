@@ -3,6 +3,7 @@ import { DashboardLayout, EmptyState, StatusIndicator } from "@aelpg/ui";
 import { fetchAuthenticatedApi } from "@/lib/api";
 import { statusTone } from "../dashboard/status";
 import { createSupplierApplication } from "./actions";
+import { NotificationCenter } from "../notifications/notification-center";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,12 @@ export default async function PartnerHomePage() {
     await fetchAuthenticatedApi<SupplierApplication[]>("/suppliers/applications");
 
   return (
-    <DashboardLayout title="Partner workspace" navigation={<Navigation />} theme="partner">
+    <DashboardLayout
+      title="Partner workspace"
+      navigation={<Navigation />}
+      actions={<NotificationCenter />}
+      theme="partner"
+    >
       <div className="operations-page">
         <section className="operations-card" aria-labelledby="applications-heading">
           <div className="operations-section-heading">
