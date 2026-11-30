@@ -244,28 +244,23 @@ supplier data, or public deployment occurred.
 
 ### GitHub Actions CI failure review — 2026-11-30
 
-The supplied screenshot of Actions run `46381506820` shows tenant-isolation verification passing and
-`auth:local:integration` failing before the API starts because `127.0.0.1:3310` has no ClamAV
-listener. This is an incomplete CI service setup: the integration deliberately requires the real
-scanner, while the workflow previously started only PostgreSQL and local Supabase. The workflow now
-starts the repository's digest-verified ClamAV service, waits up to 20 minutes for Compose health,
-runs the real clean/infected scanner fixtures, then runs Auth/Storage integration and schedules
-scanner cleanup even after a failed integration. The local Compose CLI supports the `--wait` and
-`--wait-timeout` flags. The local scanner-backed integration passed independently as recorded
-above. The repository already has a separate `Secret scan` workflow; the screenshot only shows the
-`Quality checks` workflow's failing job. The current branch tracks `origin/fix/staging-deployment`,
-but no pull request or associated Actions run was found. Review of current GitHub plan documentation
-also found that private branch protection needs Team/Enterprise and private environment
-required-review gates need Enterprise Cloud. The owner's plan and selected approval model remain
-unverified.
+Actions run `46381506820` failed before Auth/Storage integration because CI had no scanner listening
+on port 3310. PR #10 added the pinned scanner startup, health wait, clean/infected fixture run, and
+cleanup. The subsequent Actions run `46403856750` successfully pulled the immutable ClamAV digest,
+started the container, and reached healthy state. Its scanner-test command then failed before PING
+or fixtures: `.env.example` supplies `SMTP_HOST=`, which the shared environment schema rejected even
+with `EMAIL_PROVIDER=disabled`.
 
-A subsequent CI log showed the scanner startup step pulling a changed image ID (`sha256:ef1f3c…`)
-against the old expected ID (`sha256:523277…`). The official Docker Hub tag metadata confirmed that
-`1.5.5_base-debian13-slim` was republished on 2026-11-30 and that the pinned digest corresponds to
-the `linux/amd64` image. The working tree now pins that exact manifest in the scanner Dockerfile and
-local startup script. Pulling by immutable digest and inspecting the resulting image ID passed; the
-Dockerfile build passed, and the built image reports `ClamAV 1.5.5` via `clamd --version`. Updated
-image daemon health, clean/infected fixtures and API integration remain pending. After the pin
-update, `pnpm check`, scanner Compose validation, `node --check scripts/scanner-local.mjs`, and
-`git diff --check` passed. The already-running local scanner remains untouched, and no GitHub rerun
-was found.
+The follow-up normalizes blank optional `SMTP_HOST` to unset; SMTP mode still rejects an unset host.
+Tests cover both cases. The scanner pin guard now checks the official repository manifest in
+`RepoDigests` and `linux/amd64` separately from the image config ID. Four pin-identity tests passed.
+`pnpm check` passed with 27 API tests and 6 web tests; the pinned manifest verification passed.
+
+The updated upstream image and the Railway Dockerfile image were each run in isolated, temporary
+local containers. Both initialized daily database 28197, main 63 and bytecode 339, became healthy,
+and passed PDF/JPEG/PNG `CLEAN` plus EICAR `INFECTED` tests. The Dockerfile image returned HTTP 200
+with `Cache-Control: no-store` at `/health/ready`. `pnpm scanner:local:test` also passed against the
+existing local service. Both temporary containers and volumes were removed; the existing scanner
+remained healthy and untouched. GitHub PR [#11](https://github.com/AEDEV11/AeLPG/pull/11), commit
+`337e9de`, then passed Quality checks run `46411306041` and Secret scan run `46411305959`. The PR
+remains open for review; no merge or cloud deployment was performed.

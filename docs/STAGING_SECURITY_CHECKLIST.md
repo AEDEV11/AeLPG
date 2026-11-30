@@ -1,20 +1,21 @@
 # Private staging security checklist
 
-No staging deployment is currently active. Complete the applicable owner approvals and check every
-item before creating provider resources or connecting Git integrations.
+No staging deployment is verified. AELPG-INFRA-002 is blocked by the `$0/month` spend cap and
+missing Vercel/Railway CLI authentication. No provider settings or hosted resources were changed.
 
 ## Repository and CI
 
-- [ ] Confirm `AEDEV11/AeLPG` is a **private** GitHub repository in the owner account.
-- [ ] Confirm the GitHub plan: Team or Enterprise is needed for private branch protection; private
-      environment required-review gates require Enterprise Cloud. If that gate is not available,
-      keep deployments manual and do not store provider credentials in GitHub.
+- [x] Repository visibility checked through GitHub: `AEDEV11/AeLPG` is **public**. This does not
+      protect deployments; require Vercel Authentication on every staging deployment.
+- [ ] Confirm the desired source-repository visibility with the owner before changing it. No
+      visibility change was made.
+- [ ] Verify `main` branch rules and required CI status checks before staging promotion.
 - [ ] Protect `main`: require pull requests, required reviews, no force pushes/deletions, and required
       CI quality and secret-scan status checks.
 - [ ] Keep workflows read-only except where a reviewed integration needs more; do not add deployment
       credentials until the staging environment is provisioned and approval gates are configured.
-- [ ] Require a human reviewer on the GitHub `staging` environment only if the selected GitHub plan
-      supports it for a private repository; otherwise use the manual release approval procedure.
+- [ ] Require a human reviewer on any GitHub staging environment; verify that the public-repository
+      environment approval rule is active before adding deployment credentials.
 - [ ] Confirm `.env*`, private supplier files, generated archives, browser state, and signed URLs are
       ignored and absent from the proposed commit.
 

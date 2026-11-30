@@ -24,6 +24,20 @@ describe("environment configuration", () => {
     ]);
   });
 
+  it("treats an empty optional SMTP host as unset while email is disabled", () => {
+    const environment = environmentSchema.parse({
+      EMAIL_PROVIDER: "disabled",
+      SMTP_HOST: "",
+    });
+
+    expect(environment.SMTP_HOST).toBeUndefined();
+  });
+
+  it("still requires an SMTP host when SMTP delivery is enabled", () => {
+    expect(() => environmentSchema.parse({ EMAIL_PROVIDER: "smtp", SMTP_HOST: "" })).toThrow();
+    expect(() => environmentSchema.parse({ EMAIL_PROVIDER: "smtp" })).toThrow();
+  });
+
   it("rejects invalid ports and database URLs", () => {
     expect(() => environmentSchema.parse({ API_PORT: "70000" })).toThrow();
     expect(environmentSchema.parse({ PORT: "8080" }).API_PORT).toBe(8080);

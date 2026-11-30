@@ -6,20 +6,44 @@
 
 **Date checked:** 2026-11-30
 
+## AELPG-INFRA-002 actual deployment discovery
+
+**Status:** `BLOCKED` — the owner-set recurring spend cap is `$0/month`. The target architecture's
+current planning estimate is approximately `$110/month` before taxes, backups, and usage overages.
+No paid plan, billable service, hosted migration, or production service was created or changed.
+
+The GitHub connector verified `AEDEV11/AeLPG` is public. PR [#10](https://github.com/AEDEV11/AeLPG/pull/10)
+merged the scanner startup fix to `main`; its subsequent Quality checks run failed after ClamAV
+started healthy because the scanner test rejected the blank optional `SMTP_HOST` from `.env.example`.
+Follow-up PR [#11](https://github.com/AEDEV11/AeLPG/pull/11) fixes this. Quality checks run
+`46411306041` and Secret scan run `46411305959` both passed. PR #11 is open and has no recorded
+review yet.
+
+Vercel CLI returned `Logged out`; Railway CLI returned `Unauthorized`. No project/service inventory
+or deployment URL could be read from either provider. The authenticated Supabase CLI listed an
+existing `AeLPG` project in `ap-northeast-1` (Tokyo), status `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.002.
+It was not linked, modified, or treated as the staging project. Provider secrets and project API
+keys were not retrieved. GitHub auth works through its connected integration.
+
+Deployment remains blocked until an explicit nonzero monthly budget is approved, Vercel and Railway
+access is available, the Supabase project is confirmed as a staging target or a compatible free
+target is approved, and cloud artwork usage rights are resolved. The local CI/scanner work and its
+evidence are recorded in [TEST_RESULTS.md](./TEST_RESULTS.md).
+
 This guide prepares the current Phase 3 monorepo for a protected staging environment. It does not
-authorize resource creation, source push, hosted migrations, external email, or publication of
-artwork. No cloud services or staging secrets have been created in this task.
+itself authorize hosted migrations, external email, or publication of artwork. AELPG-INFRA-002
+separately authorized source changes and deployment preparation within the `$0/month` cap.
 
 ## 1. Local repository state
 
 - At task start, the checkout was clean on `main` at `9b4c5b1`, tracking `origin/main`; the original
   local baseline is `984aab0fb29aadfcd69e155f2cd075626fbab825`.
-- At final inspection, the prepared changes are on `fix/staging-deployment` at `020f3ee`, tracking
-  `origin/fix/staging-deployment`. No pull request was found for the branch; the CI workflow has not
-  been rerun for this commit. Repository privacy remains unverified.
-- The worktree contains no uncommitted Phase 3 implementation at task start. The Phase 3 code is
-  already represented in commits. The current `origin` fetch/push URL is configured; repository
-  privacy was not independently verified in GitHub settings.
+- At AELPG-INFRA-002 inspection, `main` contains merged PR #10 at merge commit `7f0f63b`; the
+  repository visibility is public. The scanner/SMTP correction is on PR #11, commit `337e9de`; both
+  GitHub Actions checks passed and the PR remains open for review.
+- The Phase 3 implementation and deployment preparation are represented in commits. The current
+  `origin` fetch/push URL is configured; GitHub confirms repository visibility is public. Branch
+  protection and deployment environment rules remain unverified.
 - The API, notifications, roles, branches, Admin and Partner routes remain in the existing apps.
   Customer, Partner, invitation and Admin experiences are routes in the single
   `apps/customer-web` Next.js app.
@@ -31,20 +55,18 @@ artwork. No cloud services or staging secrets have been created in this task.
 
 ## 2. GitHub setup
 
-1. In the owner account, confirm `AEDEV11/AeLPG` is a **private** repository. The local Git remote
-   alone does not prove repository visibility.
-2. For a private organization repository, use GitHub Team or Enterprise for protected branch rules;
-   GitHub Free does not offer those rules for private repositories. Require a pull request, review,
-   passing checks, no force push and no deletion on `main`.
-3. Require the existing **Quality checks** and **Secret scan** jobs before merge. Keep workflow
-   permissions read-only unless a reviewed job has a concrete need for more.
-4. GitHub Team supports environments/secrets on private repositories, but GitHub currently limits
-   required-reviewer environment gates to public repositories on Free/Pro/Team. If private staging
-   must have a GitHub-enforced environment approval, Enterprise Cloud is required. Otherwise keep
-   deployment manual, store no provider credentials in GitHub, and use an owner-reviewed release
-   procedure outside Actions. Do not create a deployment workflow until this choice is approved.
-5. Review the existing staging-preparation branch and request owner approval before merge or
-   promotion. This task does not authorize cloud actions or any additional source publication.
+1. GitHub confirms `AEDEV11/AeLPG` is **public**. If the owner requires private source visibility,
+   change that separately in the owner account; no visibility change was made here.
+2. Review and preserve current branch rules. Require a pull request, review, passing checks, no
+   force push and no deletion on `main` before deployment promotion.
+3. Require the existing **Quality checks** and **Secret scan** jobs before merge. PR #10 is merged;
+   its latest Quality checks run failed in scanner verification due to blank optional SMTP config.
+   Keep workflow permissions read-only unless a reviewed job has a concrete need for more.
+4. Verify required reviewers and branch restrictions before adding deployment credentials. Keep
+   deployment manual until those controls are confirmed; do not create a deployment workflow during
+   staging setup.
+5. Use the follow-up CI-fix branch after both checks pass. Do not merge if GitHub requires a human
+   review that has not been provided.
 
 ## 3. Vercel project
 

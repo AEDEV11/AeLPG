@@ -14,7 +14,8 @@ Catalog (AELPG-004).
 | AELPG-003       | COMPLETED   | Supabase Auth, profiles/RBAC, database RLS, account API/UI, administrative MFA, and local integration checks pass; evidence is recorded in TEST_RESULTS.md.                                                                                                                                             |
 | AELPG-003A      | COMPLETED   | Technical implementation and audit completed; 19 originals and 91 derivatives preserved, shared packages retained, and logo concept 01 approved as the working identity. Commercial-use licensing, favicon refinement, out-of-stock artwork, and remaining accessibility review are tracked separately. |
 | AELPG-004       | IN_PROGRESS | Phase 3 started after owner approval of the working identity. Implement supplier onboarding, compliance management, branch management, and product catalog using existing shared UI and server/database authorization.                                                                                  |
-| AELPG-INFRA-001 | IN_PROGRESS | Local Vercel/Railway/Supabase staging preparation is documented and configured; no provider resources, push, hosted migration, email delivery, or deployment has been performed. Owner provisioning and cloud verification remain open.                                                                 |
+| AELPG-INFRA-001 | IN_PROGRESS | Staging deployment configuration and operating guidance are prepared; hosted services, migrations, email and deployment remain outside this preparation task.                                                                                                                                           |
+| AELPG-INFRA-002 | BLOCKED     | Actual deployment was authorized, but the owner-set spend limit is $0/month and Vercel/Railway CLI sessions are unauthenticated. No hosted resources were created or changed.                                                                                                                           |
 
 ## Phase 2 implementation
 
@@ -85,9 +86,8 @@ Catalog (AELPG-004).
 ## Repository baseline
 
 - Initial local commit `984aab0fb29aadfcd69e155f2cd075626fbab825` records an initial, unverified
-  Phase 3 implementation, not a production-ready release. At the start of AELPG-INFRA-001 the
-  worktree was clean at `9b4c5b1` on `main`, tracking `origin/main`; the remote is configured.
-  GitHub repository privacy and branch-protection settings have not been independently verified.
+  Phase 3 implementation, not a production-ready release. GitHub reports `AEDEV11/AeLPG` is public.
+  PR #10 merged to `main` at `7f0f63b`; branch protection and required checks remain unverified.
 - Node.js 22.23.1 is the selected local version, recorded in `.nvmrc`; CI reads the same file. The
   default shell pnpm shim is not the project-pinned version, so repository commands use pnpm 12.23.0.
 - The earlier Phase 2 master prompt was unavailable and was not reconstructed. The exact Phase 3
@@ -98,12 +98,11 @@ Catalog (AELPG-004).
 ## Verification status
 
 The verification commands and their latest actual outcomes are recorded in
-[TEST_RESULTS.md](./TEST_RESULTS.md). Hosted GitHub Actions and remote branch-protection settings
-have not been checked for the current `origin` remote. AELPG-INFRA-001's local application,
-database/auth, scanner and container image checks passed; cloud provider checks remain owner-gated.
-Staging preparation is on branch `fix/staging-deployment` at `020f3ee`, tracking
-`origin/fix/staging-deployment`. No pull request or CI result was found for the branch at final
-inspection; no cloud resource or deployment was created.
+[TEST_RESULTS.md](./TEST_RESULTS.md). The fix for Actions run `46403856750` is in PR
+[#11](https://github.com/AEDEV11/AeLPG/pull/11), commit `337e9de`. Its Quality checks run
+`46411306041` and Secret scan run `46411305959` both passed. The PR remains open for review. Local
+validation, production builds and isolated scanner runtime checks also passed. No cloud resource or
+deployment was created.
 
 ## Remaining limitations
 
@@ -121,21 +120,21 @@ inspection; no cloud resource or deployment was created.
   and authenticated dashboard responsive/accessibility checks remain unverified. The local scanner
   acceptance is complete, while production scanner operations, email provider, hosting,
   legal/privacy review and artwork licensing remain release requirements.
-- AELPG-INFRA-001 has no cloud verification yet: provider resources, GitHub privacy/branch rules,
-  hosted Postgres migrations/extensions, protected Vercel access, private Railway networking,
-  Supabase staging redirects/storage, and controlled email remain owner-gated.
+- AELPG-INFRA-002 is blocked by the owner's `$0/month` recurring spend cap. Vercel CLI is logged
+  out and Railway CLI requires login. Supabase CLI lists an existing `AeLPG` project in Tokyo, but
+  it has not been confirmed as staging and was not linked or changed. GitHub confirms the repository
+  is public; branch protection remains unverified. No hosted database, Auth/Storage configuration,
+  email, or deployment has been changed.
 - Current GitHub plan features were checked against official documentation: private branch protection
   needs Team or Enterprise; a required-reviewer environment gate on a private repository needs
   Enterprise Cloud. The repository owner has not selected/verified a plan, so the staging approval
   mechanism and per-seat cost remain an owner decision.
-- The supplied GitHub Actions run failed because local Auth/Storage integration required the pinned
-  ClamAV service on port 3310, but CI started only PostgreSQL and Supabase. The workflow now starts
-  and verifies the pinned scanner before integration and cleans it up afterward. GitHub has not
-  rerun the edited workflow because source push remains owner-gated.
-- A subsequent CI log caught an official image-tag refresh. The updated 1.5.5 digest was confirmed
-  against Docker Hub and pinned in the working tree. The immutable pull, Dockerfile build, and
-  `clamd --version` check passed; updated-image daemon/integration verification and an Actions rerun
-  remain open. The pre-existing local scanner was not restarted.
+- Actions run `46381506820` lacked the ClamAV service; merged PR #10 fixed scanner startup and
+  cleanup. Run `46403856750` subsequently pulled the immutable image and reached healthy state, but
+  failed when scanner tests loaded the intentionally blank `SMTP_HOST` from `.env.example` while
+  email was disabled. PR #11 makes blank optional SMTP host values unset, retains SMTP-mode
+  validation, and adds regression tests. The scanner verifier checks the registry manifest and
+  platform separately from the image config ID. PR #11's full Quality checks and Secret scan passed.
 - An early dev-server launch used Turbo strict environment filtering, which dropped an explicit local
   database override and caused one read-only `/auth/me` request to reach the hosted `DATABASE_URL`
   from ignored `.env`; it failed on a missing profile relation. No migration or write was issued to

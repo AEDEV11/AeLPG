@@ -64,6 +64,8 @@ jobs:
         run: docker compose -f docker-compose.yml config --quiet
       - name: Verify database tenant isolation
         run: pnpm db:test:rls
+      - name: Verify immutable scanner image pin logic
+        run: pnpm scanner:pin:test
       - name: Start and verify pinned ClamAV scanner
         id: start_clamav
         run: |
