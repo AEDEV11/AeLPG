@@ -6,7 +6,9 @@
 
 ## Repository baseline
 
-- Baseline commit: `984aab0fb29aadfcd69e155f2cd075626fbab825`; no Git remote is configured.
+- Initial baseline commit: `984aab0fb29aadfcd69e155f2cd075626fbab825`. At the start of the later
+  AELPG-INFRA-001 staging-preparation task, `main` was clean at `9b4c5b1` and tracked `origin/main`;
+  GitHub repository privacy and branch protections were not independently verified.
 - Node.js 22.23.1 and pinned pnpm 12.23.0.
 - Local application database: `aelpg` on PostgreSQL 16/PostGIS 3.5.2. The actual runtime role `aelpg_app` can log in and is neither superuser nor `BYPASSRLS`.
 - Local AeLPG Supabase Auth and Storage are separate from the application database. The unrelated Supabase stack was not changed.
@@ -50,7 +52,11 @@ The following passed on the verified local target during this closure run: `db:v
 
 ## Git and security review
 
-The worktree is uncommitted after the initial baseline. No remote is configured. Gitleaks 8.30.1 from its official GHCR image scanned changed tracked and nonignored untracked files copied to a temporary directory; it reported no leaks. The scan did not include ignored local `.env` files or the entire unmodified repository. `git diff --check` passed; the staging index is empty. No commit or push is authorized or performed.
+At the AELPG-004 closure snapshot, the working tree was uncommitted and no remote was configured.
+The later AELPG-INFRA-001 task found a clean `main` at `9b4c5b1` tracking `origin/main`; repository
+privacy and branch rules remain unverified. That task's current staging-preparation files are local
+and uncommitted. Its separate Gitleaks and Git integrity results are recorded in
+`docs/TEST_RESULTS.md`. No new commit, push, hosted migration or deployment was performed.
 
 ## Closure decision
 

@@ -12,6 +12,7 @@ export const environmentSchema = z
     APP_VERSION: z.string().min(1).default("1.0.0"),
     APP_URL: z.string().url().optional(),
     API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    PORT: z.coerce.number().int().min(1).max(65535).optional(),
     API_CORS_ORIGINS: z.string().optional(),
     API_DOCS_ENABLED: z.stringbool().default(false),
     EMAIL_PROVIDER: z.enum(["disabled", "smtp"]).default("disabled"),
@@ -89,6 +90,8 @@ export const environmentSchema = z
   })
   .transform((environment) => ({
     ...environment,
+    // Hosting platforms expose PORT; retain API_PORT for local development.
+    API_PORT: environment.PORT ?? environment.API_PORT,
     APP_URL: environment.APP_URL ?? "http://localhost:3000",
     API_CORS_ORIGINS: (
       environment.API_CORS_ORIGINS ?? "http://localhost:3000,http://127.0.0.1:3000"

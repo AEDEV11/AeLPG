@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+const stagingNoIndex = process.env.AELPG_STAGING === "true" || process.env.VERCEL_ENV === "preview";
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
@@ -8,7 +10,7 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "5mb" },
   },
   async headers() {
-    return [
+    const configuredHeaders = [
       {
         source: "/assets/:path*",
         headers: [
@@ -28,6 +30,13 @@ const nextConfig: NextConfig = {
         ],
       },
     ];
+    if (stagingNoIndex) {
+      configuredHeaders.push({
+        source: "/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
+      });
+    }
+    return configuredHeaders;
   },
 };
 

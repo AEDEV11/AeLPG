@@ -56,8 +56,8 @@ required` gate for a user without a platform role. No privileged Admin dashboard
 
 - Supplier onboarding/review, compliance workflow, branches, hours, service areas, product catalog,
   PHP pricing/history, staff invitations/memberships and notifications have local implementation and
-  automated regression coverage. Eighteen additive migrations are applied to local `aelpg` Postgres;
-  hosted databases were not migrated.
+  automated regression coverage. Twenty migrations are applied locally in total, including ten
+  Phase 3 migrations; hosted databases were not migrated.
 - AELPG-004 remains `IN_PROGRESS` until authenticated Admin/MFA browser verification, the Partner
   role/browser matrix, and authenticated responsive/accessibility checks are complete. Local
   scanner-backed testing passed. The local development database routing incident has a fail-closed
@@ -73,12 +73,28 @@ required` gate for a user without a platform role. No privileged Admin dashboard
   unverified. The asset collection contains generated illustrations, not real suppliers, staff or
   compliance evidence.
 - No private vulnerability-reporting contact or response SLA is configured.
+- GitHub Actions run `46381506820` failed before Auth/Storage integration because CI did not start
+  the real local ClamAV service required by the integration guard. The workflow was updated to start
+  and verify the pinned scanner, then clean it up. The hosted rerun remains unverified until an
+  authorized source push.
+- Private GitHub staging has a plan constraint: current GitHub docs require Team or Enterprise for
+  protected branches on private organization repositories, and Enterprise Cloud for required-reviewer
+  environment gates on private repositories. The owner has not confirmed the account plan. Without
+  the Enterprise gate, keep promotion manual and put no provider credentials in GitHub Actions.
 - The earlier Phase 2 master prompt is unavailable and was not reconstructed. The original saved
   Phase 3 prompt and AELPG-004 completion acceptance report are preserved under `docs/`.
-- Baseline commit: `984aab0fb29aadfcd69e155f2cd075626fbab825`. No remote is configured and no
-  AELPG-004 commit/push or hosted CI run exists. Gitleaks 8.30.1 from its official GHCR image scanned
-  the changed tracked and nonignored untracked files with no leaks. The scan intentionally excluded
-  ignored local `.env` files and did not rescan every unchanged repository file.
+- Initial baseline commit: `984aab0fb29aadfcd69e155f2cd075626fbab825`. At the start of
+  AELPG-INFRA-001, `main` was clean at `9b4c5b1` and tracked `origin/main`; the remote URL is
+  configured, but GitHub visibility and branch protection were not independently verified. The
+  staging-preparation diff is local and uncommitted; no new push or deployment was made.
+- Gitleaks reported eight historical false positives on the `API plan` wording in
+  `docs/DEVELOPMENT_PROGRESS.md`. The reviewed matches contain no credentials; only those exact
+  commit/file/rule/line fingerprints are ignored in `.gitleaksignore`. The changed-file scan is clean.
+- No cloud staging resources exist. Vercel/Railway/Supabase settings, hosted PostGIS extension
+  availability, protected deployment access, backup/restore, controlled email, and staged API
+  behavior remain unverified. The local PostGIS image digest is pinned in preparation because the
+  existing migration requires `postgis_tiger_geocoder`, which the current upstream PostGIS 3.7 image
+  release notes say is no longer included.
 
 ## Local environment notes
 

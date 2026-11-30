@@ -30,7 +30,8 @@ if (action === "start") {
     );
   }
   run("docker", ["image", "tag", upstreamImage, localImage]);
-  compose(["up", "-d", "clamav"]);
+  // Do not let API integration tests race ClamAV's first signature load.
+  compose(["up", "-d", "--wait", "--wait-timeout", "1200", "clamav"]);
 } else if (action === "status") {
   compose(["ps"]);
 } else if (action === "stop") {

@@ -7,13 +7,14 @@ Catalog (AELPG-004).
 
 ## Task status
 
-| ID         | Status      | Evidence                                                                                                                                                                                                                                                                                                |
-| ---------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AELPG-001  | COMPLETED   | Requirements, repository assessment, MVP, architecture, data model, threat/compliance review, UX plan, and backlog are documented.                                                                                                                                                                      |
-| AELPG-002  | COMPLETED   | Monorepo, customer web, API, shared packages, PostGIS foundation, CI, tests, and local checks are in place.                                                                                                                                                                                             |
-| AELPG-003  | COMPLETED   | Supabase Auth, profiles/RBAC, database RLS, account API/UI, administrative MFA, and local integration checks pass; evidence is recorded in TEST_RESULTS.md.                                                                                                                                             |
-| AELPG-003A | COMPLETED   | Technical implementation and audit completed; 19 originals and 91 derivatives preserved, shared packages retained, and logo concept 01 approved as the working identity. Commercial-use licensing, favicon refinement, out-of-stock artwork, and remaining accessibility review are tracked separately. |
-| AELPG-004  | IN_PROGRESS | Phase 3 started after owner approval of the working identity. Implement supplier onboarding, compliance management, branch management, and product catalog using existing shared UI and server/database authorization.                                                                                  |
+| ID              | Status      | Evidence                                                                                                                                                                                                                                                                                                |
+| --------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AELPG-001       | COMPLETED   | Requirements, repository assessment, MVP, architecture, data model, threat/compliance review, UX plan, and backlog are documented.                                                                                                                                                                      |
+| AELPG-002       | COMPLETED   | Monorepo, customer web, API, shared packages, PostGIS foundation, CI, tests, and local checks are in place.                                                                                                                                                                                             |
+| AELPG-003       | COMPLETED   | Supabase Auth, profiles/RBAC, database RLS, account API/UI, administrative MFA, and local integration checks pass; evidence is recorded in TEST_RESULTS.md.                                                                                                                                             |
+| AELPG-003A      | COMPLETED   | Technical implementation and audit completed; 19 originals and 91 derivatives preserved, shared packages retained, and logo concept 01 approved as the working identity. Commercial-use licensing, favicon refinement, out-of-stock artwork, and remaining accessibility review are tracked separately. |
+| AELPG-004       | IN_PROGRESS | Phase 3 started after owner approval of the working identity. Implement supplier onboarding, compliance management, branch management, and product catalog using existing shared UI and server/database authorization.                                                                                  |
+| AELPG-INFRA-001 | IN_PROGRESS | Local Vercel/Railway/Supabase staging preparation is documented and configured; no provider resources, push, hosted migration, email delivery, or deployment has been performed. Owner provisioning and cloud verification remain open.                                                                 |
 
 ## Phase 2 implementation
 
@@ -83,9 +84,10 @@ Catalog (AELPG-004).
 
 ## Repository baseline
 
-- Initial local commit `984aab0fb29aadfcd69e155f2cd075626fbab825` was created after staged-content
-  review and secret scanning. It records an initial, unverified Phase 3 implementation, not a
-  production-ready release. No Git remote is configured and nothing was pushed.
+- Initial local commit `984aab0fb29aadfcd69e155f2cd075626fbab825` records an initial, unverified
+  Phase 3 implementation, not a production-ready release. At the start of AELPG-INFRA-001 the
+  worktree was clean at `9b4c5b1` on `main`, tracking `origin/main`; the remote is configured.
+  GitHub repository privacy and branch-protection settings have not been independently verified.
 - Node.js 22.23.1 is the selected local version, recorded in `.nvmrc`; CI reads the same file. The
   default shell pnpm shim is not the project-pinned version, so repository commands use pnpm 12.23.0.
 - The earlier Phase 2 master prompt was unavailable and was not reconstructed. The exact Phase 3
@@ -96,8 +98,10 @@ Catalog (AELPG-004).
 ## Verification status
 
 The verification commands and their latest actual outcomes are recorded in
-[TEST_RESULTS.md](./TEST_RESULTS.md). Hosted GitHub Actions have not run because no Git remote is
-configured.
+[TEST_RESULTS.md](./TEST_RESULTS.md). Hosted GitHub Actions and remote branch-protection settings
+have not been checked for the current `origin` remote. AELPG-INFRA-001's local application,
+database/auth, scanner and container image checks passed; cloud provider checks remain owner-gated.
+Staging preparation is local and uncommitted.
 
 ## Remaining limitations
 
@@ -115,6 +119,17 @@ configured.
   and authenticated dashboard responsive/accessibility checks remain unverified. The local scanner
   acceptance is complete, while production scanner operations, email provider, hosting,
   legal/privacy review and artwork licensing remain release requirements.
+- AELPG-INFRA-001 has no cloud verification yet: provider resources, GitHub privacy/branch rules,
+  hosted Postgres migrations/extensions, protected Vercel access, private Railway networking,
+  Supabase staging redirects/storage, and controlled email remain owner-gated.
+- Current GitHub plan features were checked against official documentation: private branch protection
+  needs Team or Enterprise; a required-reviewer environment gate on a private repository needs
+  Enterprise Cloud. The repository owner has not selected/verified a plan, so the staging approval
+  mechanism and per-seat cost remain an owner decision.
+- The supplied GitHub Actions run failed because local Auth/Storage integration required the pinned
+  ClamAV service on port 3310, but CI started only PostgreSQL and Supabase. The workflow now starts
+  and verifies the pinned scanner before integration and cleans it up afterward. GitHub has not
+  rerun the edited workflow because source push remains owner-gated.
 - An early dev-server launch used Turbo strict environment filtering, which dropped an explicit local
   database override and caused one read-only `/auth/me` request to reach the hosted `DATABASE_URL`
   from ignored `.env`; it failed on a missing profile relation. No migration or write was issued to

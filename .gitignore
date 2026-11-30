@@ -2,6 +2,7 @@
 node_modules/
 .turbo/
 .next/
+apps/customer-web/public/assets/
 dist/
 coverage/
 *.tsbuildinfo

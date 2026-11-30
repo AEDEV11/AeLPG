@@ -343,6 +343,12 @@ export const brandAssets = {
     },
   },
   marketing: {
+    openGraph: asset(
+      "/assets/images/hero/hero-homepage.webp",
+      2048,
+      1152,
+      "AeLPG delivery marketplace illustration with location discovery, mobile app, and LPG cylinder",
+    ),
     facebookCover: asset(
       "/assets/marketing/facebook/facebook-cover.webp",
       2880,
@@ -364,6 +370,7 @@ export const brandAssets = {
   },
   pwa: {
     favicon: "/assets/branding/aelpg/favicon.svg",
+    faviconIco: "/assets/pwa/favicon.ico",
     favicon16: "/assets/pwa/favicon-16x16.png",
     favicon32: "/assets/pwa/favicon-32x32.png",
     favicon48: "/assets/pwa/favicon-48x48.png",

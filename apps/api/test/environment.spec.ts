@@ -26,6 +26,8 @@ describe("environment configuration", () => {
 
   it("rejects invalid ports and database URLs", () => {
     expect(() => environmentSchema.parse({ API_PORT: "70000" })).toThrow();
+    expect(environmentSchema.parse({ PORT: "8080" }).API_PORT).toBe(8080);
+    expect(() => environmentSchema.parse({ PORT: "70000" })).toThrow();
     expect(() => environmentSchema.parse({ DATABASE_URL: "not-a-url" })).toThrow();
   });
 

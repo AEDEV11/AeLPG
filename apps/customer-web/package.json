@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --hostname 0.0.0.0",
-    "build": "next build",
+    "dev": "node scripts/prepare-public-assets.mjs && next dev --hostname 0.0.0.0",
+    "build": "node scripts/prepare-public-assets.mjs && next build",
     "start": "next start --hostname 0.0.0.0",
     "lint": "eslint app next.config.ts vitest.config.ts",
     "typecheck": "tsc --noEmit",
