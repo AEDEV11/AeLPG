@@ -75,8 +75,11 @@ required` gate for a user without a platform role. No privileged Admin dashboard
 - No private vulnerability-reporting contact or response SLA is configured.
 - GitHub Actions run `46381506820` failed before Auth/Storage integration because CI did not start
   the real local ClamAV service required by the integration guard. The workflow was updated to start
-  and verify the pinned scanner, then clean it up. The hosted rerun remains unverified until an
-  authorized source push.
+  and verify the pinned scanner, then clean it up. The current branch is `fix/staging-deployment` at
+  `020f3ee`, tracking its remote branch. A later CI log then exposed that ClamAV's official 1.5.5
+  image tag had been republished. The working tree pins the newly verified official manifest; its
+  immutable pull, Dockerfile build and version check pass, but updated-image daemon integration has
+  not yet been exercised. No pull request or associated Actions rerun was found.
 - Private GitHub staging has a plan constraint: current GitHub docs require Team or Enterprise for
   protected branches on private organization repositories, and Enterprise Cloud for required-reviewer
   environment gates on private repositories. The owner has not confirmed the account plan. Without
@@ -85,8 +88,9 @@ required` gate for a user without a platform role. No privileged Admin dashboard
   Phase 3 prompt and AELPG-004 completion acceptance report are preserved under `docs/`.
 - Initial baseline commit: `984aab0fb29aadfcd69e155f2cd075626fbab825`. At the start of
   AELPG-INFRA-001, `main` was clean at `9b4c5b1` and tracked `origin/main`; the remote URL is
-  configured, but GitHub visibility and branch protection were not independently verified. The
-  staging-preparation diff is local and uncommitted; no new push or deployment was made.
+  configured, but GitHub visibility and branch protection were not independently verified. At final
+  inspection, `fix/staging-deployment` tracked a remote branch at `020f3ee`; no PR was found. No
+  deployment was made.
 - Gitleaks reported eight historical false positives on the `API plan` wording in
   `docs/DEVELOPMENT_PROGRESS.md`. The reviewed matches contain no credentials; only those exact
   commit/file/rule/line fingerprints are ignored in `.gitleaksignore`. The changed-file scan is clean.

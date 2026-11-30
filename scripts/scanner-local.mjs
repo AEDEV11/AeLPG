@@ -2,9 +2,10 @@ import { execFileSync } from "node:child_process";
 
 const composeFile = "docker-compose.scanner.yml";
 const project = "aelpg-scanner";
-const upstreamImage = "docker.io/clamav/clamav:1.5.5_base-debian13-slim";
-const verifiedImageId = "sha256:523277ba4a20c7b854babe0dbe9ca92d771d3119fc96f71b0b31e34d37924b15";
-const localImage = "aelpg/clamav-local:1.5.5-523277ba4a20";
+const upstreamImage =
+  "docker.io/clamav/clamav:1.5.5_base-debian13-slim@sha256:ef1f3c00021476174e1218ee50b19b5b5c958296525d5e63fc053c9381fff0da";
+const verifiedImageId = "sha256:ef1f3c00021476174e1218ee50b19b5b5c958296525d5e63fc053c9381fff0da";
+const localImage = "aelpg/clamav-local:1.5.5-ef1f3c000214";
 
 function run(command, args, options = {}) {
   return execFileSync(command, args, { stdio: "inherit", ...options });

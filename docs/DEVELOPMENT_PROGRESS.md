@@ -101,7 +101,9 @@ The verification commands and their latest actual outcomes are recorded in
 [TEST_RESULTS.md](./TEST_RESULTS.md). Hosted GitHub Actions and remote branch-protection settings
 have not been checked for the current `origin` remote. AELPG-INFRA-001's local application,
 database/auth, scanner and container image checks passed; cloud provider checks remain owner-gated.
-Staging preparation is local and uncommitted.
+Staging preparation is on branch `fix/staging-deployment` at `020f3ee`, tracking
+`origin/fix/staging-deployment`. No pull request or CI result was found for the branch at final
+inspection; no cloud resource or deployment was created.
 
 ## Remaining limitations
 
@@ -130,6 +132,10 @@ Staging preparation is local and uncommitted.
   ClamAV service on port 3310, but CI started only PostgreSQL and Supabase. The workflow now starts
   and verifies the pinned scanner before integration and cleans it up afterward. GitHub has not
   rerun the edited workflow because source push remains owner-gated.
+- A subsequent CI log caught an official image-tag refresh. The updated 1.5.5 digest was confirmed
+  against Docker Hub and pinned in the working tree. The immutable pull, Dockerfile build, and
+  `clamd --version` check passed; updated-image daemon/integration verification and an Actions rerun
+  remain open. The pre-existing local scanner was not restarted.
 - An early dev-server launch used Turbo strict environment filtering, which dropped an explicit local
   database override and caused one read-only `/auth/me` request to reach the hosted `DATABASE_URL`
   from ignored `.env`; it failed on a missing profile relation. No migration or write was issued to

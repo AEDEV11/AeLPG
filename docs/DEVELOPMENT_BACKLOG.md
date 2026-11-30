@@ -113,6 +113,6 @@ Do not start AELPG-005 or Phase 4 while AELPG-004 remains in progress.
   required-reviewer gate for a private staging environment requires Enterprise Cloud; otherwise keep
   promotion manual and do not put provider credentials in Actions. The cost estimate excludes the
   seat-based GitHub plan until the owner chooses the access model.
-- Owner-gated next work: review the proposed diff and baseline commit; verify private GitHub settings
-  and artwork usage rights; then explicitly approve resource creation, controlled email, and the
-  one-shot staging migration before any provider action.
+- Owner-gated next work: review the existing `fix/staging-deployment` branch; verify private GitHub
+  settings, the selected plan and artwork usage rights; then explicitly approve resource creation,
+  controlled email, and the one-shot staging migration before any provider action.

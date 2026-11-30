@@ -237,8 +237,10 @@ local AeLPG target; no hosted service was contacted or changed.
 | Git integrity and secret scan                    | `git diff --check` passed. Gitleaks 8.30.1 passed both the changed-file scan and the full 11-commit history scan. Eight historical false positives in `docs/DEVELOPMENT_PROGRESS.md` (“API plan”) were reviewed and narrowly ignored by exact fingerprints; no credentials were found.                                                                                                               |
 | Hosted provider and authenticated browser checks | Not run: no staging resources were created and the user could not complete the required local sign-in step. Repository privacy, protected deployment access, remote redirects/storage, hosted migration/extensions, costs, and authenticated dashboard accessibility remain unverified.                                                                                                              |
 
-All cloud configuration remains proposed and uncommitted. No remote push, cloud provisioning, hosted
-migration, external email, real supplier data, or public deployment occurred.
+Cloud configuration remains a staging proposal. At final inspection, source was present on
+`fix/staging-deployment` at `020f3ee`, tracking `origin/fix/staging-deployment`; no pull request or CI
+result was found for the branch. No cloud provisioning, hosted migration, external email, real
+supplier data, or public deployment occurred.
 
 ### GitHub Actions CI failure review — 2026-11-30
 
@@ -250,8 +252,20 @@ starts the repository's digest-verified ClamAV service, waits up to 20 minutes f
 runs the real clean/infected scanner fixtures, then runs Auth/Storage integration and schedules
 scanner cleanup even after a failed integration. The local Compose CLI supports the `--wait` and
 `--wait-timeout` flags. The local scanner-backed integration passed independently as recorded
-above; the edited workflow has not yet been rerun on GitHub because no source push was authorized.
-The repository already has a separate `Secret scan` workflow; the screenshot only shows the
-`Quality checks` workflow's failing job. Review of current GitHub plan documentation also found that
-private branch protection needs Team/Enterprise and private environment required-review gates need
-Enterprise Cloud. The owner's plan and selected approval model remain unverified.
+above. The repository already has a separate `Secret scan` workflow; the screenshot only shows the
+`Quality checks` workflow's failing job. The current branch tracks `origin/fix/staging-deployment`,
+but no pull request or associated Actions run was found. Review of current GitHub plan documentation
+also found that private branch protection needs Team/Enterprise and private environment
+required-review gates need Enterprise Cloud. The owner's plan and selected approval model remain
+unverified.
+
+A subsequent CI log showed the scanner startup step pulling a changed image ID (`sha256:ef1f3c…`)
+against the old expected ID (`sha256:523277…`). The official Docker Hub tag metadata confirmed that
+`1.5.5_base-debian13-slim` was republished on 2026-11-30 and that the pinned digest corresponds to
+the `linux/amd64` image. The working tree now pins that exact manifest in the scanner Dockerfile and
+local startup script. Pulling by immutable digest and inspecting the resulting image ID passed; the
+Dockerfile build passed, and the built image reports `ClamAV 1.5.5` via `clamd --version`. Updated
+image daemon health, clean/infected fixtures and API integration remain pending. After the pin
+update, `pnpm check`, scanner Compose validation, `node --check scripts/scanner-local.mjs`, and
+`git diff --check` passed. The already-running local scanner remains untouched, and no GitHub rerun
+was found.

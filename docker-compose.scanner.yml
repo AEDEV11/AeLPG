@@ -1,7 +1,7 @@
 services:
   clamav:
     # scripts/scanner-local.mjs verifies the upstream image digest before applying this local tag.
-    image: aelpg/clamav-local:1.5.5-523277ba4a20
+    image: aelpg/clamav-local:1.5.5-ef1f3c000214
     pull_policy: never
     platform: linux/amd64
     user: clamav

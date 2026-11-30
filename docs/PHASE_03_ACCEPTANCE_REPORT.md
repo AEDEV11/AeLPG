@@ -33,12 +33,17 @@
 
 ## Scanner and document evidence
 
-- Reviewed official image: `docker.io/clamav/clamav:1.5.5_base-debian13-slim`, platform `linux/amd64`, image ID `sha256:523277ba4a20c7b854babe0dbe9ca92d771d3119fc96f71b0b31e34d37924b15`.
+- At the time of the scanner run, the reviewed official image was `docker.io/clamav/clamav:1.5.5_base-debian13-slim`, platform `linux/amd64`, image ID `sha256:523277ba4a20c7b854babe0dbe9ca92d771d3119fc96f71b0b31e34d37924b15`.
 - Daemon health: healthy; ClamAV `1.5.5/28196`. FreshClam logs reported daily 28196, main 63 and bytecode 339 up to date.
 - Runtime: `clamav` user, 4 GiB memory, 2 CPU, all capabilities dropped, loopback-only `127.0.0.1:3310`, persistent signatures, startup health period.
 - Scanner boundary: synthetic PDF/JPEG/PNG returned CLEAN; the harmless standard EICAR signature returned INFECTED.
 - Application: upload fixture was private and quarantined, stored object was read back and SHA-256/length compared before scanning, the result was persisted against that version, and only the clean document was eligible for AAL2 manual review. Scanner-unavailable and pending states remain blocked.
 - This demonstrates malware processing only. It does not prove a test document is authentic or establish legal/regulatory compliance.
+
+The official image tag was republished on 2026-11-30 after the original local scan. The updated
+manifest is pinned in the staging-preparation working tree and its `linux/amd64` image was pulled and
+inspected. The previous scanner test results above do not verify the refreshed image; a new scanner
+runtime and Auth/Storage integration run remains pending.
 
 ## Database timeout investigation
 

@@ -1,7 +1,9 @@
 # Private cloud staging deployment preparation
 
-**Task:** AELPG-INFRA-001  
-**Status:** Prepared locally, not deployed  
+**Task:** AELPG-INFRA-001
+
+**Status:** Prepared, not deployed
+
 **Date checked:** 2026-11-30
 
 This guide prepares the current Phase 3 monorepo for a protected staging environment. It does not
@@ -10,8 +12,11 @@ artwork. No cloud services or staging secrets have been created in this task.
 
 ## 1. Local repository state
 
-- Current branch is `main`, clean at `9b4c5b1`, tracking `origin/main`; the original local baseline
-  is `984aab0fb29aadfcd69e155f2cd075626fbab825`.
+- At task start, the checkout was clean on `main` at `9b4c5b1`, tracking `origin/main`; the original
+  local baseline is `984aab0fb29aadfcd69e155f2cd075626fbab825`.
+- At final inspection, the prepared changes are on `fix/staging-deployment` at `020f3ee`, tracking
+  `origin/fix/staging-deployment`. No pull request was found for the branch; the CI workflow has not
+  been rerun for this commit. Repository privacy remains unverified.
 - The worktree contains no uncommitted Phase 3 implementation at task start. The Phase 3 code is
   already represented in commits. The current `origin` fetch/push URL is configured; repository
   privacy was not independently verified in GitHub settings.
@@ -38,8 +43,8 @@ artwork. No cloud services or staging secrets have been created in this task.
    must have a GitHub-enforced environment approval, Enterprise Cloud is required. Otherwise keep
    deployment manual, store no provider credentials in GitHub, and use an owner-reviewed release
    procedure outside Actions. Do not create a deployment workflow until this choice is approved.
-5. Review the proposed staging-preparation changes and request owner approval before creating the
-   staging commit. This task does not commit or push them.
+5. Review the existing staging-preparation branch and request owner approval before merge or
+   promotion. This task does not authorize cloud actions or any additional source publication.
 
 ## 3. Vercel project
 
@@ -144,7 +149,8 @@ create a Railway project or prove remote migration compatibility.
 ## 7. CI and deployment sequence
 
 1. Verify GitHub repository privacy and branch protection.
-2. Review the prepared diff and proposed commit, then obtain owner approval before commit/push.
+2. Review the prepared branch and obtain owner approval before merge or promotion. The existing
+   remote tracking branch has no pull request as of this report.
 3. After an explicitly approved push, require both repository CI jobs to pass on the staging change.
 4. Create provider projects manually and configure Vercel/Railway settings above. Keep auto-deploy
    off until the correct protected branch, environments and access controls have been verified.
