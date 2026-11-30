@@ -13,9 +13,11 @@ current planning estimate is approximately `$110/month` before taxes, backups, a
 No paid plan, billable service, hosted migration, or production service was created or changed.
 
 The GitHub connector verified `AEDEV11/AeLPG` is public. PR [#10](https://github.com/AEDEV11/AeLPG/pull/10)
-merged the staging preparation to `main`; its latest Quality checks run failed after ClamAV started
-healthy because the scanner test rejected the blank optional `SMTP_HOST` from `.env.example`. The
-fix is being prepared on a follow-up branch; a new Actions run is required.
+merged the scanner startup fix to `main`; its subsequent Quality checks run failed after ClamAV
+started healthy because the scanner test rejected the blank optional `SMTP_HOST` from `.env.example`.
+Follow-up PR [#11](https://github.com/AEDEV11/AeLPG/pull/11) fixes this. Quality checks run
+`46411306041` and Secret scan run `46411305959` both passed. PR #11 is open and has no recorded
+review yet.
 
 Vercel CLI returned `Logged out`; Railway CLI returned `Unauthorized`. No project/service inventory
 or deployment URL could be read from either provider. The authenticated Supabase CLI listed an
@@ -37,7 +39,8 @@ separately authorized source changes and deployment preparation within the `$0/m
 - At task start, the checkout was clean on `main` at `9b4c5b1`, tracking `origin/main`; the original
   local baseline is `984aab0fb29aadfcd69e155f2cd075626fbab825`.
 - At AELPG-INFRA-002 inspection, `main` contains merged PR #10 at merge commit `7f0f63b`; the
-  repository visibility is public. Follow-up CI validation is pending on a separate branch.
+  repository visibility is public. The scanner/SMTP correction is on PR #11, commit `337e9de`; both
+  GitHub Actions checks passed and the PR remains open for review.
 - The Phase 3 implementation and deployment preparation are represented in commits. The current
   `origin` fetch/push URL is configured; GitHub confirms repository visibility is public. Branch
   protection and deployment environment rules remain unverified.

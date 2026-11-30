@@ -98,12 +98,11 @@ Catalog (AELPG-004).
 ## Verification status
 
 The verification commands and their latest actual outcomes are recorded in
-[TEST_RESULTS.md](./TEST_RESULTS.md). GitHub Actions run `46403856750` verified tenant isolation and
-started the pinned scanner successfully, then failed because a blank optional `SMTP_HOST` was
-rejected while email delivery was disabled. A focused fix and regression tests are in progress on
-`fix/ci-scanner-runtime`, based on PR #10 merge commit `7f0f63b`; this follow-up has not yet been
-committed or run in GitHub Actions. Local validation, production builds and isolated scanner runtime
-checks passed. No cloud resource or deployment was created.
+[TEST_RESULTS.md](./TEST_RESULTS.md). The fix for Actions run `46403856750` is in PR
+[#11](https://github.com/AEDEV11/AeLPG/pull/11), commit `337e9de`. Its Quality checks run
+`46411306041` and Secret scan run `46411305959` both passed. The PR remains open for review. Local
+validation, production builds and isolated scanner runtime checks also passed. No cloud resource or
+deployment was created.
 
 ## Remaining limitations
 
@@ -133,10 +132,9 @@ checks passed. No cloud resource or deployment was created.
 - Actions run `46381506820` lacked the ClamAV service; merged PR #10 fixed scanner startup and
   cleanup. Run `46403856750` subsequently pulled the immutable image and reached healthy state, but
   failed when scanner tests loaded the intentionally blank `SMTP_HOST` from `.env.example` while
-  email was disabled. The follow-up makes blank optional SMTP host values unset, retains SMTP-mode
-  validation, and adds regression tests. The scanner verifier now checks the registry manifest and
-  platform separately from the image config ID. Local tests and isolated runtime scans pass; a
-  follow-up Actions run remains outstanding.
+  email was disabled. PR #11 makes blank optional SMTP host values unset, retains SMTP-mode
+  validation, and adds regression tests. The scanner verifier checks the registry manifest and
+  platform separately from the image config ID. PR #11's full Quality checks and Secret scan passed.
 - An early dev-server launch used Turbo strict environment filtering, which dropped an explicit local
   database override and caused one read-only `/auth/me` request to reach the hosted `DATABASE_URL`
   from ignored `.env`; it failed on a missing profile relation. No migration or write was issued to

@@ -82,8 +82,8 @@ required` gate for a user without a platform role. No privileged Admin dashboard
   tests cover both paths. Scanner pin verification now compares `RepoDigests` and platform separately
   from Docker's image config ID. Four pin tests, full `pnpm check`, pinned pull/verification, and
   isolated clean/infected fixture runs against both the upstream and Railway Dockerfile images pass.
-  The fix is on local branch `fix/ci-scanner-runtime`, based on PR #10 merge `7f0f63b`; no follow-up
-  commit or Actions run exists yet.
+  PR [#11](https://github.com/AEDEV11/AeLPG/pull/11), commit `337e9de`, is open; its Quality checks
+  (`46411306041`) and Secret scan (`46411305959`) passed. No reviewer response has been recorded.
 - Private GitHub staging has a plan constraint: current GitHub docs require Team or Enterprise for
   protected branches on private organization repositories, and Enterprise Cloud for required-reviewer
   environment gates on private repositories. The owner has not confirmed the account plan. Without
@@ -92,8 +92,7 @@ required` gate for a user without a platform role. No privileged Admin dashboard
   Phase 3 prompt and AELPG-004 completion acceptance report are preserved under `docs/`.
 - Initial baseline commit: `984aab0fb29aadfcd69e155f2cd075626fbab825`. PR #10 merged to `main` at
   `7f0f63b`; GitHub reports repository visibility is public. Branch protection has not been
-  independently verified. AELPG-INFRA-002's follow-up fix branch is local and has not yet been
-  published. No cloud deployment was made.
+  independently verified. PR #11 contains the published CI fix; no cloud deployment was made.
 - Gitleaks reported eight historical false positives on the `API plan` wording in
   `docs/DEVELOPMENT_PROGRESS.md`. The reviewed matches contain no credentials; only those exact
   commit/file/rule/line fingerprints are ignored in `.gitleaksignore`. The changed-file scan is clean.

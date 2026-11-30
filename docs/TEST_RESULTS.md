@@ -261,4 +261,6 @@ local containers. Both initialized daily database 28197, main 63 and bytecode 33
 and passed PDF/JPEG/PNG `CLEAN` plus EICAR `INFECTED` tests. The Dockerfile image returned HTTP 200
 with `Cache-Control: no-store` at `/health/ready`. `pnpm scanner:local:test` also passed against the
 existing local service. Both temporary containers and volumes were removed; the existing scanner
-remained healthy and untouched. A new GitHub run is still required to verify the follow-up commit.
+remained healthy and untouched. GitHub PR [#11](https://github.com/AEDEV11/AeLPG/pull/11), commit
+`337e9de`, then passed Quality checks run `46411306041` and Secret scan run `46411305959`. The PR
+remains open for review; no merge or cloud deployment was performed.

@@ -112,7 +112,8 @@ Do not start AELPG-005 or Phase 4 while AELPG-004 remains in progress.
   hosted PostGIS extension availability, or any hosted migration.
 - GitHub reports `AEDEV11/AeLPG` is public. PR #10 merged the scanner startup/cleanup changes; its
   subsequent CI run reached a healthy scanner but failed on blank optional `SMTP_HOST` configuration.
-  A fix and focused regression tests are being prepared on `fix/ci-scanner-runtime`.
+  PR [#11](https://github.com/AEDEV11/AeLPG/pull/11) fixes that failure; its Quality checks and
+  Secret scan passed. The PR remains open for review.
 
 ## AELPG-INFRA-002 actual staging deployment
 
