@@ -17,7 +17,7 @@
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "assets:download": "python3 scripts/download-elevencreative-assets.py",
     "assets:process": "python3 scripts/process-brand-assets.py",
-    "assets:validate": "python3 scripts/validate-assets.py",
+    "assets:validate": "node apps/customer-web/scripts/prepare-public-assets.mjs && python3 scripts/validate-assets.py",
     "assets:package": "python3 scripts/package-brand-assets.py",
     "db:generate": "pnpm --filter @aelpg/database generate",
     "db:validate": "pnpm --filter @aelpg/database validate",

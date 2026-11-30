@@ -6,7 +6,9 @@
 
 ## Repository baseline
 
-- Baseline commit: `984aab0fb29aadfcd69e155f2cd075626fbab825`; no Git remote is configured.
+- Initial baseline commit: `984aab0fb29aadfcd69e155f2cd075626fbab825`. At the start of the later
+  AELPG-INFRA-001 staging-preparation task, `main` was clean at `9b4c5b1` and tracked `origin/main`;
+  GitHub repository privacy and branch protections were not independently verified.
 - Node.js 22.23.1 and pinned pnpm 12.23.0.
 - Local application database: `aelpg` on PostgreSQL 16/PostGIS 3.5.2. The actual runtime role `aelpg_app` can log in and is neither superuser nor `BYPASSRLS`.
 - Local AeLPG Supabase Auth and Storage are separate from the application database. The unrelated Supabase stack was not changed.
@@ -31,12 +33,17 @@
 
 ## Scanner and document evidence
 
-- Reviewed official image: `docker.io/clamav/clamav:1.5.5_base-debian13-slim`, platform `linux/amd64`, image ID `sha256:523277ba4a20c7b854babe0dbe9ca92d771d3119fc96f71b0b31e34d37924b15`.
+- At the time of the scanner run, the reviewed official image was `docker.io/clamav/clamav:1.5.5_base-debian13-slim`, platform `linux/amd64`, image ID `sha256:523277ba4a20c7b854babe0dbe9ca92d771d3119fc96f71b0b31e34d37924b15`.
 - Daemon health: healthy; ClamAV `1.5.5/28196`. FreshClam logs reported daily 28196, main 63 and bytecode 339 up to date.
 - Runtime: `clamav` user, 4 GiB memory, 2 CPU, all capabilities dropped, loopback-only `127.0.0.1:3310`, persistent signatures, startup health period.
 - Scanner boundary: synthetic PDF/JPEG/PNG returned CLEAN; the harmless standard EICAR signature returned INFECTED.
 - Application: upload fixture was private and quarantined, stored object was read back and SHA-256/length compared before scanning, the result was persisted against that version, and only the clean document was eligible for AAL2 manual review. Scanner-unavailable and pending states remain blocked.
 - This demonstrates malware processing only. It does not prove a test document is authentic or establish legal/regulatory compliance.
+
+The official image tag was republished on 2026-11-30 after the original local scan. The updated
+manifest is pinned in the staging-preparation working tree and its `linux/amd64` image was pulled and
+inspected. The previous scanner test results above do not verify the refreshed image; a new scanner
+runtime and Auth/Storage integration run remains pending.
 
 ## Database timeout investigation
 
@@ -50,7 +57,11 @@ The following passed on the verified local target during this closure run: `db:v
 
 ## Git and security review
 
-The worktree is uncommitted after the initial baseline. No remote is configured. Gitleaks 8.30.1 from its official GHCR image scanned changed tracked and nonignored untracked files copied to a temporary directory; it reported no leaks. The scan did not include ignored local `.env` files or the entire unmodified repository. `git diff --check` passed; the staging index is empty. No commit or push is authorized or performed.
+At the AELPG-004 closure snapshot, the working tree was uncommitted and no remote was configured.
+The later AELPG-INFRA-001 task found a clean `main` at `9b4c5b1` tracking `origin/main`; repository
+privacy and branch rules remain unverified. That task's current staging-preparation files are local
+and uncommitted. Its separate Gitleaks and Git integrity results are recorded in
+`docs/TEST_RESULTS.md`. No new commit, push, hosted migration or deployment was performed.
 
 ## Closure decision
 

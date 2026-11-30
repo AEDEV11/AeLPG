@@ -213,3 +213,59 @@ The `db:local:verified` script initially rejected pnpm's literal `--` forwarding
 corrected to accept the documented separator while keeping the allowlist and local identity checks;
 the root alias then successfully ran the notification verification. No database reset, hosted write,
 or production email was used.
+
+## AELPG-INFRA-001 local staging-preparation verification — 2026-11-30
+
+Toolchain: Node.js 22.23.1 and repository-pinned pnpm 12.23.0. All database tests used the guarded
+local AeLPG target; no hosted service was contacted or changed.
+
+| Check or scenario                                | Actual result                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check`                                     | Passed after staging changes: Prettier, ESLint, TypeScript, 25 API tests across 7 suites, 6 web tests across 3 files, and production builds for API and customer web. Next emitted the existing nonblocking `metadataBase` fallback warning because no public site origin is configured locally.                                                                                                     |
+| `pnpm db:validate` / `pnpm db:generate`          | Passed; Prisma schema validated and Prisma Client 7.10.1 generated.                                                                                                                                                                                                                                                                                                                                  |
+| Guarded local database identity                  | Passed: `aelpg`, PostgreSQL 16/PostGIS 3.5.2, 20 successful migrations, and `aelpg_app` without superuser or `BYPASSRLS`. No migration was needed or applied.                                                                                                                                                                                                                                        |
+| `db:local:verified -- db:test:rls`               | Passed against the actual local runtime role; tenant isolation, restricted functions, audit integrity, AAL2 dependency, and pooled identity reset were verified.                                                                                                                                                                                                                                     |
+| `db:local:verified -- auth:local:integration`    | Passed with local Supabase Auth/Storage and local Postgres. Covered signup/verification, TOTP AAL2, supplier review/compliance, branch/catalog/pricing history, staff invite resend/acceptance and new-account branch invite, local SMTP delivery, recipient notifications, tenant denial, revocation, suspension and audit.                                                                         |
+| Guarded invitation and notification DB tests     | Both passed. Verified hash-only tokens, resend invalidation, duplicate/concurrent acceptance, expiry, revocation, inviter authority revalidation, branch isolation, recipient isolation, read authorization and transition history.                                                                                                                                                                  |
+| `scanner:local:test`                             | Passed against the existing local ClamAV service: synthetic PDF/JPEG/PNG CLEAN and EICAR test fixture INFECTED. No additional scanner container was started.                                                                                                                                                                                                                                         |
+| `pnpm assets:validate`                           | Passed with 74 registered public files copied as regular files, no extra public files, no errors; one existing warning remains for visually omitted `out-of-stock` artwork.                                                                                                                                                                                                                          |
+| `pnpm audit --prod --audit-level=high`           | Passed: no known production dependency vulnerabilities.                                                                                                                                                                                                                                                                                                                                              |
+| Docker Compose configuration                     | `docker compose -f docker-compose.yml config --quiet` passed.                                                                                                                                                                                                                                                                                                                                        |
+| API container                                    | `docker build -f apps/api/Dockerfile -t aelpg-api-staging-check .` passed: pinned pnpm install, Prisma generation, workspace build and production deploy. Prisma's install hook warned before the Dockerfile installed OpenSSL 3; generation then completed without warning. pnpm deploy emitted its expected legacy workspace deploy warning. The image was built locally and not run or published. |
+| Scanner and PostGIS container builds             | Both Docker builds passed using the pinned ClamAV 1.5.5 and locally verified PostgreSQL 16/PostGIS 3.5.2 digests. No public or second service instance was started.                                                                                                                                                                                                                                  |
+| Staging noindex config                           | Passed a local staging-mode production build and loopback HTTP request: `/` returned 200, `X-Robots-Tag: noindex, nofollow, noarchive`, matching robots metadata, and an Open Graph image resolved against the configured `.test` site origin. Vercel Authentication protection itself cannot be verified without a Vercel project.                                                                  |
+| Git integrity and secret scan                    | `git diff --check` passed. Gitleaks 8.30.1 passed both the changed-file scan and the full 11-commit history scan. Eight historical false positives in `docs/DEVELOPMENT_PROGRESS.md` (“API plan”) were reviewed and narrowly ignored by exact fingerprints; no credentials were found.                                                                                                               |
+| Hosted provider and authenticated browser checks | Not run: no staging resources were created and the user could not complete the required local sign-in step. Repository privacy, protected deployment access, remote redirects/storage, hosted migration/extensions, costs, and authenticated dashboard accessibility remain unverified.                                                                                                              |
+
+Cloud configuration remains a staging proposal. At final inspection, source was present on
+`fix/staging-deployment` at `020f3ee`, tracking `origin/fix/staging-deployment`; no pull request or CI
+result was found for the branch. No cloud provisioning, hosted migration, external email, real
+supplier data, or public deployment occurred.
+
+### GitHub Actions CI failure review — 2026-11-30
+
+The supplied screenshot of Actions run `46381506820` shows tenant-isolation verification passing and
+`auth:local:integration` failing before the API starts because `127.0.0.1:3310` has no ClamAV
+listener. This is an incomplete CI service setup: the integration deliberately requires the real
+scanner, while the workflow previously started only PostgreSQL and local Supabase. The workflow now
+starts the repository's digest-verified ClamAV service, waits up to 20 minutes for Compose health,
+runs the real clean/infected scanner fixtures, then runs Auth/Storage integration and schedules
+scanner cleanup even after a failed integration. The local Compose CLI supports the `--wait` and
+`--wait-timeout` flags. The local scanner-backed integration passed independently as recorded
+above. The repository already has a separate `Secret scan` workflow; the screenshot only shows the
+`Quality checks` workflow's failing job. The current branch tracks `origin/fix/staging-deployment`,
+but no pull request or associated Actions run was found. Review of current GitHub plan documentation
+also found that private branch protection needs Team/Enterprise and private environment
+required-review gates need Enterprise Cloud. The owner's plan and selected approval model remain
+unverified.
+
+A subsequent CI log showed the scanner startup step pulling a changed image ID (`sha256:ef1f3c…`)
+against the old expected ID (`sha256:523277…`). The official Docker Hub tag metadata confirmed that
+`1.5.5_base-debian13-slim` was republished on 2026-11-30 and that the pinned digest corresponds to
+the `linux/amd64` image. The working tree now pins that exact manifest in the scanner Dockerfile and
+local startup script. Pulling by immutable digest and inspecting the resulting image ID passed; the
+Dockerfile build passed, and the built image reports `ClamAV 1.5.5` via `clamd --version`. Updated
+image daemon health, clean/infected fixtures and API integration remain pending. After the pin
+update, `pnpm check`, scanner Compose validation, `node --check scripts/scanner-local.mjs`, and
+`git diff --check` passed. The already-running local scanner remains untouched, and no GitHub rerun
+was found.

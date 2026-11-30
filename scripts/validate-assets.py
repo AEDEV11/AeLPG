@@ -236,24 +236,22 @@ def validate_assets() -> dict[str, Any]:
             errors.append(f"Unable to validate maskable icon safe area: {error}")
 
     public_root = ROOT / "apps/customer-web/public/assets"
-    canonical_root = ROOT / "assets"
+    expected_public_assets: set[str] = set()
+    actual_public_assets: set[str] = set()
     if not public_root.exists():
         errors.append("Customer web public asset path apps/customer-web/public/assets does not resolve")
     elif public_root.is_symlink():
         errors.append("Customer web public/assets must not expose the full master asset tree")
     else:
-        for category in ("branding", "icons", "illustrations", "images", "marketing", "mobile", "pwa"):
-            public_category = public_root / category
-            canonical_category = canonical_root / category
-            try:
-                if not public_category.is_symlink() or not public_category.samefile(canonical_category):
-                    errors.append(f"Customer public category must link to its canonical processed assets: {category}")
-            except OSError as error:
-                errors.append(f"Unable to verify customer public category {category}: {error}")
         for protected in ("originals", "preview", "ASSET_MANIFEST.json", "LICENSES.md", "README.md"):
             path = public_root / protected
             if path.exists() or path.is_symlink():
                 errors.append(f"Protected master asset path is exposed under Customer Web public assets: {protected}")
+        for path in public_root.rglob("*"):
+            if path.is_symlink():
+                errors.append(f"Customer public assets must be regular files, not symlinks: {path.relative_to(public_root)}")
+            elif path.is_file():
+                actual_public_assets.add(path.relative_to(public_root).as_posix())
 
     registry_path = ROOT / "packages/assets/src/index.ts"
     if not registry_path.is_file():
@@ -264,10 +262,20 @@ def validate_assets() -> dict[str, Any]:
             relative = url_path.removeprefix("/assets/")
             canonical = ASSETS / relative
             public_path = ROOT / "apps/customer-web/public" / url_path.lstrip("/")
+            expected_public_assets.add(relative)
             if not canonical.is_file():
                 errors.append(f"Registry path does not resolve to canonical asset: {url_path}")
-            if not public_path.is_file():
+            if not public_path.is_file() or public_path.is_symlink():
                 errors.append(f"Registry path is not served by customer web: {url_path}")
+            elif canonical.is_file() and sha256(canonical) != sha256(public_path):
+                errors.append(f"Customer public asset differs from canonical processed asset: {url_path}")
+
+        unregistered_assets = sorted(actual_public_assets - expected_public_assets)
+        missing_assets = sorted(expected_public_assets - actual_public_assets)
+        if unregistered_assets:
+            errors.append(f"Unregistered files are exposed in Customer public assets: {unregistered_assets}")
+        if missing_assets:
+            errors.append(f"Registered assets are missing from Customer public assets: {missing_assets}")
 
     frontend_extensions = {".ts", ".tsx", ".js", ".jsx", ".css", ".json"}
     app_root = ROOT / "apps/customer-web"

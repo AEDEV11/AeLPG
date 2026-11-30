@@ -1,87 +1,86 @@
 # Deployment Guide
 
-No staging or production deployment target is configured. Hosting compatibility below is an
-architecture review only; hosted builds, credentials, external resources, and network policies have
-not been provisioned or tested.
+## Current deployment status
+
+No Vercel, Railway, hosted database, or staging Supabase resources are configured by this repository.
+The Git remote exists, but the repository's private visibility has not been confirmed in GitHub.
+There is no public deployment or production provider configuration. AELPG-004 remains
+`IN_PROGRESS`; staging readiness does not close Phase 3.
+
+For the proposed provider architecture, dashboard instructions, private deployment controls and
+approval gates, see [STAGING_DEPLOYMENT.md](./STAGING_DEPLOYMENT.md). For variable names and access
+classification, see [ENVIRONMENT_VARIABLES.md](./ENVIRONMENT_VARIABLES.md). For host boundaries,
+see [CLOUD_ARCHITECTURE.md](./CLOUD_ARCHITECTURE.md).
 
 ## Proposed hosting boundaries
 
-| Component                         | Proposed host                   | Boundary and compatibility notes                                                                                                                                                                                                                                                                                                                                                    |
-| --------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Customer Web                      | Vercel                          | Build the pnpm workspace from the repository root so `@aelpg/assets`, `@aelpg/ui`, and the other workspace packages resolve. `next.config.ts` already transpiles the two shared UI packages. Public asset category symlinks resolve to tracked files inside the monorepo; the deployment build must preserve the repository root and be verified in a preview build before release. |
-| API                               | Railway                         | Build and start `@aelpg/api` from the workspace root (`pnpm --filter @aelpg/api build`, then `pnpm --filter @aelpg/api start`) with the database workspace packages available. Keep the API on `aelpg_app`, use HTTPS to provider/database endpoints, set a fixed public API origin and explicit CORS allowlist, and configure health checks on `/health/ready`.                    |
-| Identity and private file storage | Supabase                        | Use Auth for credentials/provider sessions and a private Storage bucket for supplier evidence. Keep the application Postgres/PostGIS data boundary separate from the Auth database; do not assume cross-database foreign keys. Define production bucket retention, backups, monitoring, and incident procedures before onboarding real suppliers.                                   |
-| Application Postgres/PostGIS      | Managed PostgreSQL with PostGIS | Use a dedicated application database and a distinct least-privilege `aelpg_app` runtime role. Keep owner/migration access in a separately controlled operator environment. The API must not receive `DIRECT_DATABASE_URL` or bootstrap passwords. Production connection pooling must preserve transaction-local RLS context semantics.                                              |
-| DNS                               | Cloudflare                      | Point only approved frontend/API hostnames at configured providers. TLS, DNS ownership, proxy behavior, and provider health checks remain unverified.                                                                                                                                                                                                                               |
+| Component                                          | Proposed host                      | Required boundary                                                                                                                           |
+| -------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Customer, Partner, invitation and Admin web routes | Vercel                             | One Next.js project rooted at `apps/customer-web`; all deployment URLs use Vercel Authentication protection.                                |
+| NestJS API                                         | Railway                            | Root monorepo Docker context; runtime uses Railway `PORT`, `/health/ready`, strict CORS, HTTPS origin, server-only secrets and `aelpg_app`. |
+| Application PostgreSQL/PostGIS                     | Railway private service            | Pinned local-compatible image digest; persistent volume; no public TCP proxy; separate operator/runtime database identities.                |
+| ClamAV                                             | Railway private service            | Pinned ClamAV 1.5.5 image digest; private port 3310; persistent signature volume; fail-closed uploads.                                      |
+| Auth and private supplier file storage             | Dedicated Supabase staging project | Separate project from production; private compliance bucket; provider keys split between browser-publishable and API-secret.                |
 
-The proposed Supabase authentication service and application Postgres may share an organization or
-vendor, but must retain separate database ownership and credential boundaries. Any production hosting
-choice must preserve the provider-verified identity flow and transaction-local `aelpg.user_id` RLS
-context.
+The Supabase Auth database and Railway application database are separate data stores. User profiles,
+application authorization and tenant records live in the application database. Provider identities
+remain in Supabase Auth; there is no cross-database foreign key. The API verifies provider claims
+before setting the transaction-local `aelpg.user_id` RLS context.
 
-## Production environment variable names
+## Environment setup
 
-Configure values in the host's secret manager. This list contains names and purpose only; no values
-are populated in this repository.
+Do not copy a developer `.env` to a provider. Use the exact variable names in
+[ENVIRONMENT_VARIABLES.md](./ENVIRONMENT_VARIABLES.md), configure each value in its owner service,
+and keep the Supabase secret key, DB URLs, DB operator password, SMTP credentials, encryption key,
+and Railway/Vercel tokens server-only.
 
-### Customer Web (Vercel)
+The current production API validator intentionally requires:
 
-- `NEXT_PUBLIC_SITE_URL`: canonical public customer-web origin for metadata and callbacks.
-- `NEXT_PUBLIC_API_URL`: HTTPS API origin.
-- `NEXT_PUBLIC_SUPABASE_URL`: production Supabase Auth origin.
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: public Supabase publishable key. It is intended for browser
-  use and must not be confused with a secret key.
+- `DATABASE_URL` for the `aelpg_app` runtime role;
+- `APP_URL`, `API_CORS_ORIGINS`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and
+  `SUPABASE_SECRET_KEY`;
+- `EMAIL_PROVIDER=disabled` until a provider has been implemented and approved.
 
-### API (Railway)
+Railway's `PORT` is validated and takes precedence over local `API_PORT`. Do not set
+`DIRECT_DATABASE_URL` or `DATABASE_APP_PASSWORD` on the API service. The deployment Dockerfile builds
+from the workspace root and removes development dependencies and source files from the runtime
+package image. Prisma client generation happens during build; migrations never run at API startup.
 
-- `NODE_ENV=production`, `APP_URL`, `API_CORS_ORIGINS`, and `SUPABASE_URL` are required production
-  API settings. `API_PORT`, `APP_NAME`, and `APP_VERSION` may use host/runtime defaults; set the
-  customer-web origin explicitly and keep the CORS allowlist narrow.
-- `DATABASE_URL`: connection URL for the least-privilege `aelpg_app` application database role.
-- `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY`: provider identity verification
-  and server-side private Storage operations. The secret key stays server-side.
-- `API_DOCS_ENABLED`: keep disabled unless a reviewed operational need requires otherwise.
+## Database and document controls
 
-`DIRECT_DATABASE_URL` and `DATABASE_APP_PASSWORD` are for local/operator-only migrations or role
-bootstrap. They are not required by the production API environment schema and must not be configured
-on the API runtime service. Run production migrations only through a separately approved release
-procedure, never from application startup.
+The local application DB is PostgreSQL 16.9/PostGIS 3.5.2. The 20 current migrations install
+`postgis`, `fuzzystrmatch`, `postgis_tiger_geocoder`, and `postgis_topology`. The staging proposal
+pins the exact locally verified `postgis/postgis` amd64 digest; do not upgrade to PostGIS 3.7 without
+review because the current image's release notes say it no longer includes the tiger geocoder.
+Verify hosted versions and extensions before migration. The staging runner and command are
+owner-authorized, one-shot operations; no hosted target was migrated during preparation.
 
-`EMAIL_PROVIDER` is deliberately restricted to `disabled` in production. Local `smtp` mode is an
-unauthenticated development adapter for the Supabase mail catcher only; it must never be pointed at
-real recipients. Production delivery requires a reviewed provider implementation, secret-manager
-configuration, sender-domain verification and monitoring; Resend is only a future candidate.
-`NOTIFICATION_ENCRYPTION_KEY` is a 32-byte base64 key used for short-lived recoverable invitation
-delivery payloads. Do not reuse it for other encryption. `CLAMAV_HOST` and `CLAMAV_PORT` configure
-the scanner adapter. Local development uses the pinned ClamAV Compose service documented in
-`MALWARE_SCANNING.md`. Production document upload/review must remain unavailable until an approved
-scanner and quarantine/retention controls are deployed, monitored and exercised.
+The existing compliance upload flow requires private storage, signature/type/size validation,
+version-bound SHA-256 scan results and a clean ClamAV verdict before human review. Keep uploads
+quarantined and fail closed while scanning is unavailable. The Railway scanner must not have a
+public domain. Do not accept genuine supplier evidence into staging.
 
-Local operators can run `pnpm db:local:verified -- storage:local:reconcile` to compare private
-quarantine objects with application metadata. It is read-only and does not delete or repair data.
+## Local development and checks
 
-The customer-web variables prefixed `NEXT_PUBLIC_` are embedded in browser-facing code. Do not place
-provider service credentials, database URLs/passwords, tokens, or private Storage keys in any public
-variable.
+Use Node 22 and the pinned pnpm release:
 
-## Monorepo and assets
+```sh
+npm exec --yes --package=pnpm@12.23.0 -- pnpm install --frozen-lockfile
+npm exec --yes --package=pnpm@12.23.0 -- pnpm check
+npm exec --yes --package=pnpm@12.23.0 -- pnpm db:validate
+npm exec --yes --package=pnpm@12.23.0 -- pnpm db:generate
+npm exec --yes --package=pnpm@12.23.0 -- pnpm db:local:verified -- db:test:rls
+npm exec --yes --package=pnpm@12.23.0 -- pnpm db:local:verified -- auth:local:integration
+```
 
-- The repository uses pnpm 12.23.0, Node.js 22 (`.nvmrc`), and Turborepo. CI reads `.nvmrc` and uses
-  frozen lockfile installation. Keep hosting build images on compatible Node 22 and pnpm 12.
-- Build from the repository root or use a deployment configuration that includes the workspace root
-  and lockfile. The customer app references shared asset package paths and `apps/customer-web/public/assets`
-  symlinks into tracked root `assets/` categories. All links resolve locally. Vercel/Railway checkout,
-  output tracing, and CDN publication have not been verified; validate the built artifact in an
-  isolated preview before enabling public traffic.
-- Private compliance document bytes are fetched through authorized API endpoints. Do not publish the
-  private Supabase bucket, object keys, original design masters, asset manifest, or asset ZIP.
+Use the verified local database wrapper for any command that reads/writes local application data.
+Never point local development commands or `.env` at a hosted database. For migration preparation,
+follow the explicit staging migration gate in [STAGING_DEPLOYMENT.md](./STAGING_DEPLOYMENT.md).
 
-## Environment limits and release gates
+## Production release boundary
 
-No deployment, paid resource, public repository, hosted database, production Supabase project,
-provider configuration, production email delivery, or Cloudflare DNS change has been created. Local
-email/outbox delivery is implemented and verified against the local catcher. AELPG is not ready for
-commercial launch: production malware-scanner operations, production Storage lifecycle/backups,
-legal and regulatory review, trademark clearance, commercial-use licensing, authenticated dashboard
-accessibility review, incident response, and release approval remain open. Do not enable checkout, payments, inventory
-reservations, delivery dispatch, or real LPG sales as part of this phase.
+This guide does not configure production deployment. External email, real customer/supplier data,
+production document scanning/retention, commercial artwork licensing, custom domains, legal/privacy
+review, high-availability database operations, backups/restore validation, incident response, and
+release approval remain open. Payments, inventory, ordering, checkout, dispatch and real LPG sales
+remain disabled and out of scope.

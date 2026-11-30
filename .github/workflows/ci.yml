@@ -64,7 +64,16 @@ jobs:
         run: docker compose -f docker-compose.yml config --quiet
       - name: Verify database tenant isolation
         run: pnpm db:test:rls
+      - name: Start and verify pinned ClamAV scanner
+        id: start_clamav
+        run: |
+          pnpm scanner:local:start
+          pnpm scanner:local:test
       - name: Run real local authentication integration checks
         run: pnpm auth:local:integration
+      - name: Stop local ClamAV scanner
+        if: always() && steps.start_clamav.outcome != 'skipped'
+        continue-on-error: true
+        run: pnpm scanner:local:stop
       - name: Audit production dependencies
         run: pnpm audit --prod --audit-level=high
