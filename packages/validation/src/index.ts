@@ -4,6 +4,10 @@ const optionalSecret = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
   z.string().min(1).optional(),
 );
+const optionalTrimmedString = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().trim().min(1).optional(),
+);
 
 export const environmentSchema = z
   .object({
@@ -16,7 +20,7 @@ export const environmentSchema = z
     API_CORS_ORIGINS: z.string().optional(),
     API_DOCS_ENABLED: z.stringbool().default(false),
     EMAIL_PROVIDER: z.enum(["disabled", "smtp"]).default("disabled"),
-    SMTP_HOST: z.string().trim().min(1).optional(),
+    SMTP_HOST: optionalTrimmedString,
     SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
     EMAIL_FROM: z.string().email().default("no-reply@aelpg.local"),
     NOTIFICATION_ENCRYPTION_KEY: optionalSecret,

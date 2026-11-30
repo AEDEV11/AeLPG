@@ -1,8 +1,9 @@
 # Proposed private staging architecture
 
-**Status:** Local configuration is prepared. No Vercel, Railway, or hosted Supabase staging
-resources have been created, and no hosted database migration has been run. This is a staging
-proposal, not a production architecture approval.
+**Status:** Proposed staging architecture only. Vercel and Railway access is unauthenticated; an
+existing Supabase `AeLPG` project was discovered in Tokyo but was not linked or changed. The
+AELPG-INFRA-002 spend authorization is `$0/month`; no billable resources or hosted migrations were
+created. This is not a production architecture approval.
 
 ```mermaid
 flowchart LR

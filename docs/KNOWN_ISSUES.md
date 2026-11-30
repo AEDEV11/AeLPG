@@ -74,31 +74,37 @@ required` gate for a user without a platform role. No privileged Admin dashboard
   compliance evidence.
 - No private vulnerability-reporting contact or response SLA is configured.
 - GitHub Actions run `46381506820` failed before Auth/Storage integration because CI did not start
-  the real local ClamAV service required by the integration guard. The workflow was updated to start
-  and verify the pinned scanner, then clean it up. The current branch is `fix/staging-deployment` at
-  `020f3ee`, tracking its remote branch. A later CI log then exposed that ClamAV's official 1.5.5
-  image tag had been republished. The working tree pins the newly verified official manifest; its
-  immutable pull, Dockerfile build and version check pass, but updated-image daemon integration has
-  not yet been exercised. No pull request or associated Actions rerun was found.
+  the required local ClamAV service. Merged PR #10 added scanner startup, readiness and cleanup. The
+  follow-up Actions run `46403856750` pulled the immutable manifest and reached healthy state, then
+  failed before fixture scanning because `.env.example` sets `SMTP_HOST=` and the environment
+  validator rejected it even though `EMAIL_PROVIDER=disabled`. The current fix treats blank optional
+  SMTP host values as unset and still requires a host when SMTP delivery is enabled. Regression
+  tests cover both paths. Scanner pin verification now compares `RepoDigests` and platform separately
+  from Docker's image config ID. Four pin tests, full `pnpm check`, pinned pull/verification, and
+  isolated clean/infected fixture runs against both the upstream and Railway Dockerfile images pass.
+  The fix is on local branch `fix/ci-scanner-runtime`, based on PR #10 merge `7f0f63b`; no follow-up
+  commit or Actions run exists yet.
 - Private GitHub staging has a plan constraint: current GitHub docs require Team or Enterprise for
   protected branches on private organization repositories, and Enterprise Cloud for required-reviewer
   environment gates on private repositories. The owner has not confirmed the account plan. Without
   the Enterprise gate, keep promotion manual and put no provider credentials in GitHub Actions.
 - The earlier Phase 2 master prompt is unavailable and was not reconstructed. The original saved
   Phase 3 prompt and AELPG-004 completion acceptance report are preserved under `docs/`.
-- Initial baseline commit: `984aab0fb29aadfcd69e155f2cd075626fbab825`. At the start of
-  AELPG-INFRA-001, `main` was clean at `9b4c5b1` and tracked `origin/main`; the remote URL is
-  configured, but GitHub visibility and branch protection were not independently verified. At final
-  inspection, `fix/staging-deployment` tracked a remote branch at `020f3ee`; no PR was found. No
-  deployment was made.
+- Initial baseline commit: `984aab0fb29aadfcd69e155f2cd075626fbab825`. PR #10 merged to `main` at
+  `7f0f63b`; GitHub reports repository visibility is public. Branch protection has not been
+  independently verified. AELPG-INFRA-002's follow-up fix branch is local and has not yet been
+  published. No cloud deployment was made.
 - Gitleaks reported eight historical false positives on the `API plan` wording in
   `docs/DEVELOPMENT_PROGRESS.md`. The reviewed matches contain no credentials; only those exact
   commit/file/rule/line fingerprints are ignored in `.gitleaksignore`. The changed-file scan is clean.
-- No cloud staging resources exist. Vercel/Railway/Supabase settings, hosted PostGIS extension
-  availability, protected deployment access, backup/restore, controlled email, and staged API
-  behavior remain unverified. The local PostGIS image digest is pinned in preparation because the
-  existing migration requires `postgis_tiger_geocoder`, which the current upstream PostGIS 3.7 image
-  release notes say is no longer included.
+- AELPG-INFRA-002 is blocked by the owner-authorized `$0/month` spend limit. Vercel CLI is logged
+  out and Railway CLI is unauthenticated. The authenticated Supabase CLI lists an existing `AeLPG`
+  project in Tokyo; it is not confirmed as staging and has not been linked or changed. No hosted
+  services, migrations, email or deployment were configured. GitHub confirms the source repository
+  is public; branch rules remain unverified. The cost estimate for the proposed stack is about
+  `$110/month` before tax, backups and usage overages. The local PostGIS image digest remains pinned
+  in preparation because the existing migration requires `postgis_tiger_geocoder`, which the current
+  upstream PostGIS 3.7 image release notes say is no longer included.
 
 ## Local environment notes
 

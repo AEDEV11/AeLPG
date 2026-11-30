@@ -2,10 +2,11 @@
 
 ## Current deployment status
 
-No Vercel, Railway, hosted database, or staging Supabase resources are configured by this repository.
-The Git remote exists, but the repository's private visibility has not been confirmed in GitHub.
-There is no public deployment or production provider configuration. AELPG-004 remains
-`IN_PROGRESS`; staging readiness does not close Phase 3.
+No Vercel or Railway staging project/service or deployment is verified. GitHub reports the source
+repository is public. Supabase CLI found an existing `AeLPG` project in Tokyo, but it has not been
+confirmed or configured as staging. AELPG-INFRA-002 has a `$0/month` spend cap, so no paid resources
+were created. Vercel and Railway CLIs are logged out. AELPG-004 remains `IN_PROGRESS`; staging
+readiness does not close Phase 3.
 
 For the proposed provider architecture, dashboard instructions, private deployment controls and
 approval gates, see [STAGING_DEPLOYMENT.md](./STAGING_DEPLOYMENT.md). For variable names and access

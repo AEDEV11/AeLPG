@@ -36,10 +36,12 @@
     "storage:local:configure": "pnpm --filter @aelpg/api configure:local-storage",
     "storage:local:reconcile": "node apps/api/scripts/reconcile-compliance-storage.mjs",
     "auth:local:integration": "pnpm --filter @aelpg/database build && pnpm --filter @aelpg/api build && pnpm --filter @aelpg/api test:integration",
+    "scanner:local:verify-pin": "node scripts/scanner-local.mjs verify",
     "scanner:local:start": "node scripts/scanner-local.mjs start",
     "scanner:local:status": "node scripts/scanner-local.mjs status",
     "scanner:local:stop": "node scripts/scanner-local.mjs stop",
-    "scanner:local:test": "pnpm --filter @aelpg/api build && pnpm --filter @aelpg/api verify:scanner"
+    "scanner:local:test": "pnpm --filter @aelpg/api build && pnpm --filter @aelpg/api verify:scanner",
+    "scanner:pin:test": "node --test scripts/scanner-image-identity.test.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
